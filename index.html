@@ -243,6 +243,65 @@ details[open] summary{margin-bottom:10px}
   #radio{max-width:calc(100% - 24px);top:150px}
 }
 @media (prefers-reduced-motion:reduce){#radio{transition:none}}
+/* ===== 4.0 look: a night hangar outside (gold on black, the jet lit in the middle), tactical inside (brackets, monospace read-outs) ===== */
+.sheet{box-sizing:border-box}
+#menu{background:linear-gradient(180deg,rgba(16,15,13,.94),rgba(9,10,12,.96));border-inline-end-color:#2c2a26}
+#menu header h1{letter-spacing:.01em}
+#menu header .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#menu header .top h1{margin:0}
+#rankChip{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 8px;border:1px solid rgba(226,196,140,.35);border-radius:999px;background:rgba(226,196,140,.08);font-size:.82rem;font-weight:600;white-space:nowrap;cursor:pointer;color:var(--ink)}
+#rankChip[hidden]{display:none}#rankChip svg{width:18px;height:18px;fill:none;stroke:var(--sand);stroke-width:1.8}
+#unit{font-family:var(--display);font-weight:400;letter-spacing:0;font-size:1.05rem;color:var(--sand)}
+#tabs{background:transparent;border-bottom:0;gap:4px}
+#tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:12px;font-size:.74rem;padding:6px 0}
+#tabs button svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#tabs button[aria-selected="true"]{background:rgba(226,196,140,.1);border-color:transparent}
+.rowh{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 -6px;font-size:1rem;letter-spacing:0;color:var(--ink)}
+.rowh small{font-size:.78rem;color:var(--dim);font-weight:400}
+#menu .seg.cards{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scroll-snap-type:x proximity;scrollbar-width:none;margin-inline:-20px;padding:4px 20px 6px;gap:10px;align-items:stretch}
+#menu .seg.cards::-webkit-scrollbar{display:none}
+#menu .seg.cards>span{display:none}
+#menu .seg.cards button{flex:none;scroll-snap-align:start;width:8.6rem;min-height:6rem;border-radius:14px;padding:11px 12px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:8px;text-align:start;background:#17171a;border:1px solid #2c2a26;color:#e2dccf}
+#menu .seg.cards button[aria-pressed="true"]{background:linear-gradient(160deg,#3a2a14,#1a1510);border-color:var(--sand);color:var(--ink)}
+#menu .seg.cards button:disabled{opacity:.32}
+#menu .seg.cards button svg{width:22px;height:22px;fill:none;stroke:var(--sand);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#menu .seg.cards button b{display:block;font-size:.95rem;line-height:1.2}
+#menu .seg.cards button small{display:block;font-weight:400;font-size:.76rem;color:var(--dim)}
+#menu .seg.planes button{width:7.6rem;align-items:center;text-align:center;justify-content:flex-end;padding:8px 8px 10px}
+#menu .seg.planes img{width:100%;height:46px;object-fit:contain;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55))}
+#menu .seg.chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-20px;padding:2px 20px;touch-action:pan-x pan-y}
+#menu .seg.chips::-webkit-scrollbar{display:none}#menu .seg.chips>span{display:none}
+#menu .seg.chips button{flex:none;border-radius:999px;padding:7px 16px;background:#17171a;border-color:#2c2a26;white-space:nowrap}
+#menu .seg.chips button[aria-pressed="true"]{background:rgba(226,196,140,.12);border-color:var(--sand)}
+#mpBtn{border-radius:14px;background:#17171a;border-color:#2c2a26;display:flex;align-items:center;justify-content:center;gap:10px}
+#mpBtn svg{width:20px;height:20px;fill:none;stroke:var(--sand);stroke-width:1.8}
+#dock{background:linear-gradient(to top,rgba(10,10,12,.98) 80%,rgba(10,10,12,0));border-top:0;margin-inline:-20px;padding-inline:20px}
+#dock .acts{gap:8px}#dock .acts button:not(.go){flex:0 1 auto;padding:10px 12px;font-size:.88rem;line-height:1.2;white-space:normal}#dock .acts button.go{flex:1 1 60%}
+#update{background:#141416;border-radius:12px;padding:8px 12px}
+#dock .acts button{border-radius:14px;background:#17171a;border-color:#2c2a26}
+#dock .acts button.go{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:0;padding:10px 18px;border:0;border-radius:16px;background:linear-gradient(180deg,#f0d49b,#c9a564);color:#1a1408;box-shadow:0 10px 26px rgba(201,165,100,.22);text-align:start}
+#dock .acts button.go b{font-family:var(--display);font-weight:400;font-size:1.4rem;line-height:1.1}
+#dock .acts button.go small{font-size:.76rem;font-weight:600;opacity:.78;white-space:normal}
+#heroHud{position:absolute;z-index:4;pointer-events:none;display:none;top:20vh;bottom:24vh;left:6vw;right:calc(30rem + 6vw);font-family:var(--mono);color:var(--sand)}
+#menu:not([hidden]) ~ #heroHud{display:block}
+#heroHud i{position:absolute;width:22px;height:22px;border:0 solid rgba(226,196,140,.75)}
+#heroHud i:nth-of-type(1){top:0;right:0;border-top-width:2px;border-right-width:2px}#heroHud i:nth-of-type(2){top:0;left:0;border-top-width:2px;border-left-width:2px}
+#heroHud i:nth-of-type(3){bottom:0;right:0;border-bottom-width:2px;border-right-width:2px}#heroHud i:nth-of-type(4){bottom:0;left:0;border-bottom-width:2px;border-left-width:2px}
+#heroHud .rd{position:absolute;top:12px;left:14px;font-size:.78rem;line-height:1.5;direction:ltr;text-shadow:0 1px 3px #000}
+#heroHud .rd2{top:auto;bottom:12px}
+@media (max-width:700px){
+  #menu{background:linear-gradient(180deg,rgba(9,10,12,0) 0,rgba(9,10,12,0) calc(36vh - 30px),rgba(12,12,14,.97) 36vh) local;-webkit-backdrop-filter:none;backdrop-filter:none;border:0;padding-bottom:86px}
+  #menu header{min-height:calc(36vh - 34px);display:flex;flex-direction:column;justify-content:space-between;text-shadow:0 1px 6px rgba(0,0,0,.75)}
+  #menu header h1{font-size:1.6rem}
+  #unit{font-size:1.25rem;line-height:1.2;color:var(--ink)}
+  #tabs{position:fixed;inset-inline:10px;bottom:10px;top:auto;z-index:8;border-radius:18px;background:rgba(22,21,20,.95);border:1px solid #2c2a26;padding:5px;margin:0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  #tabs button{font-size:.68rem;padding:5px 0}
+  #dock{bottom:66px;margin-bottom:0}
+  #heroHud{top:64px;bottom:auto;height:calc(36vh - 120px);left:16px;right:16px}
+  #heroHud .rd{font-size:.7rem}
+  #menu .seg.cards,#menu .seg.chips,#dock{margin-inline:-16px;padding-inline:16px}
+}
+@media (max-height:500px){#heroHud{display:none!important}}
 </style>
 </head>
 <body>
@@ -277,7 +336,7 @@ details[open] summary{margin-bottom:10px}
 
   <section id="menu" class="sheet">
     <header>
-      <h1 dir="ltr">HaniaFlight</h1>
+      <div class="top"><h1 dir="ltr">HaniaFlight</h1><button id="rankChip" hidden></button></div>
       <div id="unit" class="eyebrow">F-15I רעם · טייסת 69 · הפטישים</div>
     </header>
     <nav id="tabs" role="tablist" aria-label="תפריט">
@@ -886,7 +945,7 @@ details[open] summary{margin-bottom:10px}
       </div>
       <p class="note">שלט משחק: מוט שמאלי להיגוי, מוט ימני למבט, RT ו־LT למצערת, RB הדק, A פיקל, B נורים, X נעילה, Y חימוש הבא, LB מעצור. בצלב: למעלה כן נסע, למטה מדפים, ימינה מאסטר ארם, שמאלה מבט. לחיצה על המוט השמאלי: וו בלימה, על הימני: מבט למטרה. Start מתחיל טיסה מהתפריט. באפליקציית האנדרואיד השלט עובד דרך האפליקציה עצמה.</p>
     </details>
-    <p class="note">גרסה 3.1 (5870ecd, נטען ב־<span id="loadMs">…</span> שניות). מודל הטיסה פיזיקלי, המערכות מפושטות, והמפה דחוסה כדי שמשימה תימשך כ־20 דקות. <a href="https://flight.hania360.com/privacy.html" target="_blank" rel="noopener">מדיניות פרטיות</a></p>
+    <p class="note">גרסה 3.1 (1b52ccf, נטען ב־<span id="loadMs">…</span> שניות). מודל הטיסה פיזיקלי, המערכות מפושטות, והמפה דחוסה כדי שמשימה תימשך כ־20 דקות. <a href="https://flight.hania360.com/privacy.html" target="_blank" rel="noopener">מדיניות פרטיות</a></p>
     </div>
     <div id="dock">
     <div id="update" role="status" aria-live="polite" hidden>
@@ -920,6 +979,7 @@ details[open] summary{margin-bottom:10px}
   <div id="podBar" hidden><button data-pod="zoom">זום</button><button data-pod="trk">נעל</button><button data-pod="laser">לייזר</button><button data-pod="mode">TV</button><button data-pod="big">הגדל</button><button data-pod="auto">אוטומטי</button></div>
   <div id="quickBox" hidden></div>
   <div id="talkers" hidden></div>
+  <div id="heroHud" aria-hidden="true"><i></i><i></i><i></i><i></i><div class="rd" id="heroRd"></div><div class="rd rd2" id="heroRd2"></div></div>
   <section id="mpBox" class="modal" hidden>
     <div class="card">
       <h2>משחק עם חברים</h2>
@@ -4817,7 +4877,7 @@ function syncScene(dt){
     else if(mode==='weapon'&&rp.kill&&rp.last&&rp.t>rp.kill.t-1){const L=rp.last,K=rp.kill.pos,dx=L.x-K.x,dy=L.y-K.y,dz=L.z-K.z,d=Math.hypot(dx,dy,dz)||1,r=Math.min(d,140);floor(K.x+dx/d*r,K.y+Math.max(25,dy/d*r),K.z+dz/d*r);camera.lookAt(K.x,K.y+3,K.z);}
     else if(mode==='top'){const f=rpFocus(),h=clamp(rp.dist*45,1500,90000);camera.position.set(f.x,f.y+h,f.z+h*0.02);camera.up.set(0,0,-1);camera.lookAt(f.x,f.y,f.z);}
     else{const f=rpFocus(),a=rp.az,el=rp.el,ce=Math.cos(el),x=f.x+Math.sin(a)*ce*rp.dist,z=f.z+Math.cos(a)*ce*rp.dist;floor(x,f.y+Math.sin(el)*rp.dist,z);camera.lookAt(f.x,f.y,f.z);}}
-  else if(state==='menu'){const a=clock*0.12+0.9;camera.position.set(p.pos.x+Math.cos(a)*34,p.pos.y+7+Math.sin(clock*0.2)*2,p.pos.z+Math.sin(a)*34);camera.up.set(0,1,0);camera.lookAt(p.pos.x,p.pos.y+0.6,p.pos.z);}
+  else if(state==='menu'){const a=clock*0.12+0.9,rr=vh>vw*1.15?37:34;camera.position.set(p.pos.x+Math.cos(a)*rr,p.pos.y+7+Math.sin(clock*0.2)*2,p.pos.z+Math.sin(a)*rr);camera.up.set(0,1,0);camera.lookAt(p.pos.x,p.pos.y+0.6,p.pos.z);}
   else if(!p.alive){camera.up.set(0,1,0);tv.set(p.pos.x,p.pos.y,p.pos.z);if(camera.position.distanceTo(tv)<60)camera.position.set(p.pos.x-90,p.pos.y+40,p.pos.z+60);camera.lookAt(tv);}
   else if(view===0){const ey=W.plane.eye,e=qrot(p.q,v3(ey[0],ey[1],ey[2])),bob=clamp((p.g-1)*0.006,-0.02,0.05),up=qrot(p.q,UP);
     const pt=padlock&&!look.panel?(W.lock||W.irTgt):null;if(padlock&&!pt&&!look.panel)padlock=false;
@@ -4901,6 +4961,7 @@ function frame(now){if(!xr.on)requestAnimationFrame(frame);if(eco&&now-last<31&&
     const vis=state==='fly'||state==='pause';vrHud.m.visible=vrHud.m2.visible=vis&&p.alive;if(vis&&p.alive){vrHud.m.position.set(0,0.02,-0.62);vrHud.m2.position.set(0,-0.3,-0.55);vrHud.m2.rotation.x=-0.5;drawVrHud();}}
   if(walk.on)walkCam();if(state==='maint')maintCam();
   if(window.__cam)try{window.__cam(camera,W,T);}catch(e){}
+  {/* menu on a portrait phone: the jet sits in the clear top of the screen, above the cards */const mh=state==='menu'&&!$('menu').hidden,port=vh>vw*1.15,off=mh&&(port||vw>760),cv=camera.view;if(off){const oy=port?Math.round(vh*0.3):0,ox=port?0:Math.round(Math.min($('menu').offsetWidth,vw*0.6)/2);if(!cv||!cv.enabled||cv.offsetY!==oy||cv.offsetX!==ox||cv.fullWidth!==vw||cv.fullHeight!==vh)camera.setViewOffset(vw,vh,ox,oy,vw,vh);}else if(cv&&cv.enabled)camera.clearViewOffset();}
   renderer.render(scene,camera);renderTgp();drawHUD();}
 /* ================= HUD ================= */
 const HUDC='#74ff96',AMB='#ffbe55',RED='#ff5c4f',hudWarn={pull:false,stall:false,coll:false};let u=1;
@@ -5395,6 +5456,30 @@ function fillBrief(){const pl=R.PLANES[opts.plane];
   if(!bombOk(opts.bomb,pl,m))opts.bomb='spice';
   if(pl.spice&&['strike','convoy','sead','naval','cas','low'].includes(m)){const PW=new R.World({plane:opts.plane,mission:m,bomb:opts.bomb,start:'air',load:LS}),bn=PW.plane.bomb;rows.push([bn.cruise==='AGM84'?'טילי ים':bn.cruise==='RAMPAGE'?'טילים על־קוליים':bn.cruise?'טילי שיוט':bn.dumb?'פצצות לא מונחות (CCIP)':bn.name==='GBU-28'?'פצצות חודרות בונקרים, מונחות לייזר':bn.arm?'טילים נגד מכ"ם':bn.lgb?'פצצות מונחות לייזר':bn.gps?'פצצות JDAM מונחות לוויין':'פצצות מונחות',PW.w.spice+' × '+bn.name]);}if(m==='recon')rows.push(['פוד ציון וצילום','LITENING · זום ×20']);if(pl.internal)rows.push(['חתימת מכ"ם','נמוכה מאוד · חימוש פנימי']);if(+opts.tanks)rows.push(['מכלים נתיקים',opts.tanks+' × '+pl.tankKg.toLocaleString('en')+' kg']);rows.push(['תותח',(pl.internal?'GAU-22 · ':'M61A1 · ')+(pl.gun||510)],['דלק',(m==='tanker'?Math.round(R.TYPES[pl.type].fuelMax*0.3):air?pl.fuelAir:pl.fuelRwy).toLocaleString('en')+' kg']);
   $('loadout').innerHTML=rows.map(r=>`<div><dt>${r[0]}</dt><dd>${r[1]}</dd></div>`).join('');}
+/* ===== 4.0 menu look: icon tabs, mission and plane cards, the big fly-now button, read-outs around the jet ===== */
+const ICO={fly:'<path d="M2 14l20-6-6 12-3-5z"/><path d="M13 15l-3 4"/>',camp:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16M3 12h18"/>',prep:'<path d="M9 4h6v3H9z"/><rect x="5" y="5" width="14" height="16" rx="2"/><path d="M9 12h6M9 16h4"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',pilot:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',help:'<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19V5"/>',
+  tgt:'<circle cx="12" cy="12" r="8"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',shield:'<path d="M12 3l8 4v5c0 5-4 8-8 9-4-1-8-4-8-9V7z"/>',radar:'<path d="M12 12L19 5"/><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',road:'<path d="M8 21l3-18M16 21l-3-18M12 7v2M12 13v2"/>',wing:'<path d="M2 12l10-3 10 3-10 3z"/><path d="M12 9V4M12 15v5"/>',cross:'<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>',helmet:'<path d="M4 15a8 8 0 0116 0v3H4z"/><path d="M12 7v8"/>',low:'<path d="M2 18l5-5 4 3 5-7 6 4"/><path d="M2 21h20"/>',cam:'<rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 7l2-3h4l2 3"/>',ghost:'<path d="M5 20V10a7 7 0 0114 0v10l-3-2-2 2-2-2-2 2-2-2z"/>',ship:'<path d="M3 15h18l-3 5H6z"/><path d="M7 15V9h10v6M12 9V4"/>',duel:'<path d="M4 20L14 10M20 4L10 14"/><path d="M14 4h6v6M4 14v6h6"/>',fuel:'<path d="M6 21V5a2 2 0 012-2h6a2 2 0 012 2v16z"/><path d="M16 9h2a2 2 0 012 2v6a2 2 0 01-2 2"/><path d="M9 7h4"/>',book:'<path d="M12 6c-2-2-6-2-8-1v14c2-1 6-1 8 1 2-2 6-2 8-1V5c-2-1-6-1-8 1z"/><path d="M12 6v14"/>',
+  team:'<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20c1-3 3-5 6-5s5 2 6 5M12 20c1-3 2-5 4-5 3 0 5 2 6 5"/>'};
+const svgI=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||''}</svg>`;
+const MMETA={strike:['tgt','תקיפה בעומק'],intercept:['shield','יירוט'],sead:['radar','השמדת נ"מ'],convoy:['road','ציד שיירות'],escort:['wing','ליווי מבנה'],csar:['cross','הגנה על חילוץ'],cas:['helmet','סיוע לכוחות'],low:['low','מתחת למכ"ם'],recon:['cam','מעבר צילום'],stealth:['ghost','ציד כטב"ם'],naval:['ship','תקיפת ספינות'],duel:['duel','אחד על אחד'],tanker:['fuel','מתדלק באוויר'],train:['book','שיעורים']};
+const PMETA={F15I:['רעם','תקיפה ועליונות'],F16I:['סופה','רב־משימתי'],F35I:['אדיר','חמקן'],F35C:['ברק','מנושאת'],F15C:['בז','עליונות אווירית'],M346:['לביא','הדרכה']};
+const THN={south:'דרום',north:'צפון',far:'רחוק',israel:'ישראל'};
+function menuDeco(){if(menuDeco.done)return;menuDeco.done=true;
+  for(const b of document.querySelectorAll('#tabs button'))b.innerHTML=svgI(b.dataset.tab)+`<span>${b.textContent}</span>`;
+  const rowH=(seg,t,n)=>{const h=document.createElement('h3');h.className='rowh';h.innerHTML=`<span>${t}</span><small>${n}</small>`;seg.before(h);};
+  const ms=$('mStrike').parentNode;ms.classList.add('cards');rowH(ms,'משימה',ms.querySelectorAll('button').length+' · החלק לצד');
+  for(const b of ms.querySelectorAll('button')){const m=MMETA[b.dataset.val]||['tgt',''];b.innerHTML=svgI(m[0])+`<span><b>${b.textContent}</b><small>${m[1]}</small></span>`;}
+  const ps=$('pF15').parentNode;ps.classList.add('cards','planes');rowH(ps,'מטוס','');
+  for(const b of ps.querySelectorAll('button')){const v=b.dataset.val,m=PMETA[v]||['',''],nm=b.textContent.split(' ')[0];b.innerHTML=`<img src="img/planes/${v}.webp" alt="" loading="lazy" onerror="this.remove()"><span><b dir="ltr">${nm}</b><small>${m[0]} · ${m[1]}</small></span>`;}
+  const th=document.querySelector('[data-opt="theatre"]');if(th){th.parentNode.classList.add('chips');rowH(th.parentNode,'זירה','');}
+  $('mpBtn').innerHTML=svgI('team')+'<span>משחק עם חברים</span>';}
+function goDeco(){const air=$('startAir').classList.contains('go'),g=air?$('startAir'):$('startRwy');
+  for(const b of[$('startAir'),$('startRwy')])if(b!==g&&b.querySelector('b'))b.textContent=b.dataset.lbl||b.textContent;
+  const lbl=g.querySelector('b')?g.dataset.lbl:g.textContent;g.dataset.lbl=lbl;const pl=R.PLANES[opts.plane],pm=PMETA[opts.plane]||[''];
+  g.innerHTML=`<b>טוס עכשיו</b><small>${[MNAME[opts.mission],pm[0]||pl.name,THN[opts.theatre],lbl==='המראה מהמסלול'?'':lbl].filter(Boolean).join(' · ')}</small>`;
+  const ld=[...document.querySelectorAll('#loadout dd')].slice(0,2).map(d=>d.textContent.replace(/\s+/g,' ').trim());
+  $('heroRd').innerHTML=[pl.name.split(' ')[0],(pl.unit||'').split('·')[0].trim()].filter(Boolean).map(x=>`<div>${x}</div>`).join('');
+  $('heroRd2').innerHTML=ld.map(x=>`<div>${x}</div>`).join('');}
 function applyOpts(){fillBrief();setTimeout(planDraw,0);if(W&&state==='menu'&&(W.plane.type!==opts.plane||W.wx!==opts.wx))newGame('runway',true);
 for(const b of document.querySelectorAll('[data-opt]'))b.setAttribute('aria-pressed',String(opts[b.dataset.opt]===b.dataset.val));
   if(tod!==opts.tod||!applyOpts.done)setTOD(opts.tod);applyOpts.done=true;$('touch').dataset.big=opts.ui==='large'?'1':'';$('touch').dataset.swap=opts.hand==='right'?'1':'';$('handRow').hidden=!touchOn;$('app').dataset.big=opts.ui==='large'&&touchOn?'1':'';$('tiltRow').hidden=!touchOn;$('baseRow').hidden=theatre0!=='israel';$('voiceRow').hidden=!voice.ok;$('uiRow').hidden=!touchOn;showLog();
@@ -5403,6 +5488,7 @@ for(const b of document.querySelectorAll('[data-opt]'))b.setAttribute('aria-pres
     const TW=new R.World({plane:opts.plane,mission:opts.mission,bomb:opts.bomb,start:'runway',fuelPct:+opts.fuelPct,tanks:+opts.tanks,aam:opts.aam,load:loadSum(opts.plane)}),fuel=TW.player.fuel,tow=TW.player.mass,tw=T0.Tab/(tow*9.81);
     $('towLine').innerHTML=`משקל המראה <b dir="ltr">${Math.round(tow).toLocaleString('en')} kg</b> מתוך <span dir="ltr">${pl.mtow.toLocaleString('en')}</span> · דלק <b dir="ltr">${Math.round(fuel).toLocaleString('en')} kg</b> · יחס דחף למשקל <b dir="ltr">${tw.toFixed(2)}</b>`+(tow>pl.mtow?' · <b style="color:var(--red)">מעל המשקל המרבי: ריצת ההמראה תתארך מאוד</b>':'');}
 showCamp();showDaily();showAch();showRecs();{const B=readBest(),k=opts.mission+(opts.mission==='duel'?'-'+opts.foe:''),b=B[k];$('bestLine').textContent=b?`שיא אישי במשימה: ${Math.floor(b.t/60)}:${String(b.t%60).padStart(2,'0')} · ${b.plane}`:'';}eco=opts.q==='eco';cloudSp.forEach((c,i)=>c.visible=opts.q==='high'||i%(eco?4:2)===0);landLight.visible=tod!=='day'&&!eco;resize();
+  try{menuDeco();goDeco();}catch(e){console.warn('menuDeco',e);}
   try{localStorage.setItem('haniaflight-opts',JSON.stringify(opts));}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-opt]');if(b&&MP.live)setTimeout(()=>{mpg.sendRoom();MP.send({t:'me',plane:opts.plane,call:readPilot().call||'',team:mpg.myTeam()},true);mpUi.room();},0);});
 for(const b of document.querySelectorAll('[data-opt]'))b.onclick=()=>{const prevBase=opts.isrBase;opts[b.dataset.opt]=b.dataset.val;if(b.dataset.opt==='q')try{localStorage.setItem('haniaflight-qset','1');}catch(e){}if(b.dataset.opt==='theatre'&&b.dataset.val!==theatre0||b.dataset.opt==='isrBase'&&theatre0==='israel'&&b.dataset.val!==prevBase){try{localStorage.setItem('haniaflight-opts',JSON.stringify(opts));}catch(e){}$('loadText')&&($('loading').hidden=false,$('loadText').textContent='טוען את הזירה…');location.reload();return;}if(b.dataset.opt==='tilt'&&b.dataset.val==='on')tiltOn(true);applyOpts();};if(opts.tilt==='on')tiltOn(false);
