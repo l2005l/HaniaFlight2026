@@ -315,6 +315,7 @@ details[open] summary{margin-bottom:10px}
 #pause .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#pause .acts button.go{grid-column:1/-1;font-size:1.15rem;padding:14px}
 #chips button{border-radius:10px;background:rgba(10,11,13,.66);border-color:rgba(226,196,140,.22);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 #radio{border-radius:12px}
+#app[data-kc="1"]>*:not(#gl):not(#hud){visibility:hidden!important}
 </style>
 <div id="app" dir="rtl">
   <canvas id="gl" aria-label="תצוגת הטיסה"></canvas>
@@ -708,6 +709,11 @@ details[open] summary{margin-bottom:10px}
       <span>נשימה ורעשי תא</span>
       <button data-opt="breath" data-val="on">פועלים</button>
       <button data-opt="breath" data-val="off">כבויים</button>
+    </div>
+    <div class="seg" role="group" aria-label="מצלמת טיל">
+      <span>מצלמת טיל בהילוך איטי</span>
+      <button data-opt="killcam" data-val="on">פועלת</button>
+      <button data-opt="killcam" data-val="off">כבויה</button>
     </div>
     <div class="seg" role="group" aria-label="קשר קולי עם חברים">
       <span>קשר קולי עם חברים</span>
