@@ -302,6 +302,30 @@ details[open] summary{margin-bottom:10px}
   #menu .seg.cards,#menu .seg.chips,#dock{margin-inline:-16px;padding-inline:16px}
 }
 @media (max-height:500px){#heroHud{display:none!important}}
+/* 4.0: pause and debrief cards, flight chips */
+.modal{background:radial-gradient(120% 80% at 50% 20%,rgba(30,26,18,.55),rgba(4,5,7,.82))}
+.modal .card{border-radius:22px;border:1px solid #2c2a26;border-top:0;background:linear-gradient(180deg,rgba(26,24,20,.97),rgba(12,12,14,.97));box-shadow:0 30px 80px rgba(0,0,0,.55)}
+.modal .card .acts button{border-radius:14px;background:#17171a;border-color:#2c2a26}
+.modal .card .acts button.go{background:linear-gradient(180deg,#f0d49b,#c9a564);color:#1a1408;border:0;box-shadow:0 8px 22px rgba(201,165,100,.22)}
+#debrief .card{width:min(34rem,100%);gap:14px}
+#debrief .eyebrow{font-family:var(--mono);letter-spacing:.2em;font-size:.72rem;color:var(--dim)}
+#dTitle{font-size:clamp(1.9rem,7vw,2.6rem);line-height:1.05;color:#ff8a7a}
+#debrief[data-win="1"] #dTitle{color:var(--sand)}
+#debrief .card>div:first-child{position:relative;padding:4px 0 10px;border-bottom:1px solid #2c2a26}
+#debrief .card>div:first-child::after{content:"✕";display:grid;place-items:center;font-size:1.3rem;color:#ff8a7a;position:absolute;inset-inline-end:0;top:2px;width:44px;height:44px;border-radius:50%;border:2px solid #ff8a7a;opacity:.7}
+#debrief[data-win="1"] .card>div:first-child::after{content:"✓";color:var(--sand);border-color:var(--sand);background:radial-gradient(circle,rgba(226,196,140,.35),transparent 65%)}
+#dStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border-top:0}
+#dStats>div{background:#17171a;border:1px solid #2c2a26;border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;gap:2px}
+#dStats dt,#dStats dd{border:0;padding:0}
+#dStats dt{font-size:.74rem;color:var(--dim)}
+#dStats dd{font-size:1rem;font-weight:700;text-align:start}
+#dMap{border-radius:14px;border-color:#2c2a26}
+#dKills{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#dKills .note{flex-basis:100%}
+#dKills button{border-radius:999px;padding:5px 12px;font-size:.82rem;border-color:rgba(226,196,140,.4);color:var(--sand)}
+#dAch span{display:block;border:1px solid rgba(226,196,140,.4);background:rgba(226,196,140,.08);border-radius:12px;padding:6px 10px;margin-top:6px}
+#pause .acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#pause .acts button.go{grid-column:1/-1;font-size:1.15rem;padding:14px}
+#chips button{border-radius:10px;background:rgba(10,11,13,.66);border-color:rgba(226,196,140,.22);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#radio{border-radius:12px}
 </style>
 </head>
 <body>
@@ -945,7 +969,7 @@ details[open] summary{margin-bottom:10px}
       </div>
       <p class="note">שלט משחק: מוט שמאלי להיגוי, מוט ימני למבט, RT ו־LT למצערת, RB הדק, A פיקל, B נורים, X נעילה, Y חימוש הבא, LB מעצור. בצלב: למעלה כן נסע, למטה מדפים, ימינה מאסטר ארם, שמאלה מבט. לחיצה על המוט השמאלי: וו בלימה, על הימני: מבט למטרה. Start מתחיל טיסה מהתפריט. באפליקציית האנדרואיד השלט עובד דרך האפליקציה עצמה.</p>
     </details>
-    <p class="note">גרסה 3.1 (1b52ccf, נטען ב־<span id="loadMs">…</span> שניות). מודל הטיסה פיזיקלי, המערכות מפושטות, והמפה דחוסה כדי שמשימה תימשך כ־20 דקות. <a href="https://flight.hania360.com/privacy.html" target="_blank" rel="noopener">מדיניות פרטיות</a></p>
+    <p class="note">גרסה 3.1 (4ea2019, נטען ב־<span id="loadMs">…</span> שניות). מודל הטיסה פיזיקלי, המערכות מפושטות, והמפה דחוסה כדי שמשימה תימשך כ־20 דקות. <a href="https://flight.hania360.com/privacy.html" target="_blank" rel="noopener">מדיניות פרטיות</a></p>
     </div>
     <div id="dock">
     <div id="update" role="status" aria-live="polite" hidden>
