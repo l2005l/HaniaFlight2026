@@ -329,6 +329,17 @@ details[open] summary{margin-bottom:10px}
 #cardBox .acts{display:flex;gap:8px;flex-wrap:wrap}#cardBox .acts button{flex:1 1 auto}
 #dXp .xprow{display:flex;align-items:baseline;gap:10px}#dXp .xprow b{font-family:var(--display);font-size:1.7rem;color:var(--sand);font-weight:400}#dXp .xprow span{color:var(--dim)}
 #dXp .rankup{display:flex;align-items:center;gap:12px;margin-top:8px;padding:10px 12px;border-radius:14px;background:linear-gradient(160deg,#3a2a14,#1a1510);border:1px solid var(--sand);font-size:1.05rem}#dXp .rankup canvas{width:48px;height:48px}
+/* 4.0 war room: the tactical look inside */
+#warBox{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;border:1px solid rgba(70,255,140,.35);background:#030805}
+#warBox .whead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#warBox h2{color:#d9ffe6}#warStat{font-family:var(--mono);font-size:.78rem;color:#46ff8c}
+#warBox .note{color:#7fd8a0}
+#warMap{width:100%;display:block;border:1px solid rgba(70,255,140,.35);border-radius:8px;cursor:pointer;touch-action:manipulation}
+#menu #warList.chips{margin-inline:0;padding-inline:0}#menu #warList.chips button{background:transparent;border-color:rgba(70,255,140,.35);color:#b9ffd2;border-radius:6px;font-weight:600}
+#menu #warList.chips button[aria-pressed="true"]{background:#46ff8c;color:#021208;border-color:#46ff8c}#menu #warList.chips button:disabled{opacity:.35;text-decoration:line-through}
+#warSel{display:flex;flex-direction:column;gap:2px;color:#d9ffe6}#warSel .raid{color:#ff8a7a}
+#warBox .acts button{border-radius:8px;background:transparent;border-color:rgba(70,255,140,.35);color:#b9ffd2}
+#warBox .acts button.go{background:#46ff8c;color:#021208;border-color:#46ff8c;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+#menu[data-tab]:not([data-tab="fly"]) #dock .acts{display:none}
 </style>
 <div id="app" dir="rtl">
   <canvas id="gl" aria-label="תצוגת הטיסה"></canvas>
@@ -567,6 +578,14 @@ details[open] summary{margin-bottom:10px}
     </div>
     </div>
     <div class="tab" data-tab="camp" hidden>
+    <div id="warBox">
+      <div class="whead"><h2>חדר מלחמה</h2><span id="warStat"></span></div>
+      <p class="note">מבצע חי בשלוש גזרות. בחר יעד על הלוח, טוס, והקו זז לפי התוצאה. כישלון מגביר את הלחץ, ולפעמים האויב תוקף ואז היירוט קודם.</p>
+      <canvas id="warMap" dir="ltr" aria-label="לוח המבצע: גזרות, קו המגע ויעדי האויב"></canvas>
+      <div id="warList" class="seg chips" role="group" aria-label="יעדים"></div>
+      <p id="warSel"></p>
+      <div class="acts"><button id="warGo" class="go">טוס למשימה</button><button id="warReset">מבצע חדש</button></div>
+    </div>
     <div id="campBox" class="brief">
       <h2>מערכה</h2>
       <p><b id="campStage"></b> <span id="campText"></span></p>

@@ -340,6 +340,17 @@ details[open] summary{margin-bottom:10px}
 #cardBox .acts{display:flex;gap:8px;flex-wrap:wrap}#cardBox .acts button{flex:1 1 auto}
 #dXp .xprow{display:flex;align-items:baseline;gap:10px}#dXp .xprow b{font-family:var(--display);font-size:1.7rem;color:var(--sand);font-weight:400}#dXp .xprow span{color:var(--dim)}
 #dXp .rankup{display:flex;align-items:center;gap:12px;margin-top:8px;padding:10px 12px;border-radius:14px;background:linear-gradient(160deg,#3a2a14,#1a1510);border:1px solid var(--sand);font-size:1.05rem}#dXp .rankup canvas{width:48px;height:48px}
+/* 4.0 war room: the tactical look inside */
+#warBox{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;border:1px solid rgba(70,255,140,.35);background:#030805}
+#warBox .whead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#warBox h2{color:#d9ffe6}#warStat{font-family:var(--mono);font-size:.78rem;color:#46ff8c}
+#warBox .note{color:#7fd8a0}
+#warMap{width:100%;display:block;border:1px solid rgba(70,255,140,.35);border-radius:8px;cursor:pointer;touch-action:manipulation}
+#menu #warList.chips{margin-inline:0;padding-inline:0}#menu #warList.chips button{background:transparent;border-color:rgba(70,255,140,.35);color:#b9ffd2;border-radius:6px;font-weight:600}
+#menu #warList.chips button[aria-pressed="true"]{background:#46ff8c;color:#021208;border-color:#46ff8c}#menu #warList.chips button:disabled{opacity:.35;text-decoration:line-through}
+#warSel{display:flex;flex-direction:column;gap:2px;color:#d9ffe6}#warSel .raid{color:#ff8a7a}
+#warBox .acts button{border-radius:8px;background:transparent;border-color:rgba(70,255,140,.35);color:#b9ffd2}
+#warBox .acts button.go{background:#46ff8c;color:#021208;border-color:#46ff8c;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+#menu[data-tab]:not([data-tab="fly"]) #dock .acts{display:none}
 </style>
 </head>
 <body>
@@ -580,6 +591,14 @@ details[open] summary{margin-bottom:10px}
     </div>
     </div>
     <div class="tab" data-tab="camp" hidden>
+    <div id="warBox">
+      <div class="whead"><h2>חדר מלחמה</h2><span id="warStat"></span></div>
+      <p class="note">מבצע חי בשלוש גזרות. בחר יעד על הלוח, טוס, והקו זז לפי התוצאה. כישלון מגביר את הלחץ, ולפעמים האויב תוקף ואז היירוט קודם.</p>
+      <canvas id="warMap" dir="ltr" aria-label="לוח המבצע: גזרות, קו המגע ויעדי האויב"></canvas>
+      <div id="warList" class="seg chips" role="group" aria-label="יעדים"></div>
+      <p id="warSel"></p>
+      <div class="acts"><button id="warGo" class="go">טוס למשימה</button><button id="warReset">מבצע חדש</button></div>
+    </div>
     <div id="campBox" class="brief">
       <h2>מערכה</h2>
       <p><b id="campStage"></b> <span id="campText"></span></p>
@@ -1005,7 +1024,7 @@ details[open] summary{margin-bottom:10px}
       </div>
       <p class="note">שלט משחק: מוט שמאלי להיגוי, מוט ימני למבט, RT ו־LT למצערת, RB הדק, A פיקל, B נורים, X נעילה, Y חימוש הבא, LB מעצור. בצלב: למעלה כן נסע, למטה מדפים, ימינה מאסטר ארם, שמאלה מבט. לחיצה על המוט השמאלי: וו בלימה, על הימני: מבט למטרה. Start מתחיל טיסה מהתפריט. באפליקציית האנדרואיד השלט עובד דרך האפליקציה עצמה.</p>
     </details>
-    <p class="note">גרסה 3.1 (a59473d, נטען ב־<span id="loadMs">…</span> שניות). מודל הטיסה פיזיקלי, המערכות מפושטות, והמפה דחוסה כדי שמשימה תימשך כ־20 דקות. <a href="https://flight.hania360.com/privacy.html" target="_blank" rel="noopener">מדיניות פרטיות</a></p>
+    <p class="note">גרסה 3.1 (0f5f545, נטען ב־<span id="loadMs">…</span> שניות). מודל הטיסה פיזיקלי, המערכות מפושטות, והמפה דחוסה כדי שמשימה תימשך כ־20 דקות. <a href="https://flight.hania360.com/privacy.html" target="_blank" rel="noopener">מדיניות פרטיות</a></p>
     </div>
     <div id="dock">
     <div id="update" role="status" aria-live="polite" hidden>
@@ -4628,12 +4647,12 @@ function planTimes(B,P){const ti=P.wps.findIndex(q=>q[0]==='TGT'||q[0]==='FLEET'
   $('plTotD').onclick=()=>tt(-30);$('plTotU').onclick=()=>tt(30);
   $('plWing').onclick=()=>{plan.pick=!plan.pick;planDraw();};$('plReset').onclick=()=>{opts.plan=null;planSave(null);};
   addEventListener('resize',()=>setTimeout(planDraw,50));}
-const menuTab=t=>{if(t==='prep')setTimeout(planDraw,0);for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.tab===t?'true':'false');for(const d of document.querySelectorAll('#menu .tab'))d.hidden=d.dataset.tab!==t;$('menu').scrollTop=0;};
+const menuTab=t=>{$('menu').dataset.tab=t;if(t==='prep')setTimeout(planDraw,0);if(t==='camp')setTimeout(()=>{try{showWar();}catch(e){}},0);for(const b of document.querySelectorAll('#tabs button'))b.setAttribute('aria-selected',b.dataset.tab===t?'true':'false');for(const d of document.querySelectorAll('#menu .tab'))d.hidden=d.dataset.tab!==t;$('menu').scrollTop=0;};
 for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>menuTab(b.dataset.tab);
 menuTab('fly');
 /* mission briefs show the story; the how-to steps open on request */
 for(const ol of document.querySelectorAll('#menu .brief ol.steps')){const d=document.createElement('details');d.className='more';d.innerHTML='<summary>איך עושים את זה</summary>';ol.replaceWith(d);d.appendChild(ol);}
-$('startRwy').onclick=()=>{camp.on=false;dailyEnd();start(lastMode='runway');};$('startAir').onclick=()=>{camp.on=false;dailyEnd();start(lastMode='air');};$('startCold').onclick=()=>{camp.on=false;dailyEnd();start(lastMode='cold');};
+$('startRwy').onclick=()=>{war.on=false;camp.on=false;dailyEnd();start(lastMode='runway');};$('startAir').onclick=()=>{war.on=false;camp.on=false;dailyEnd();start(lastMode='air');};$('startCold').onclick=()=>{war.on=false;camp.on=false;dailyEnd();start(lastMode='cold');};
 $('ejectBtn').onclick=()=>{resume();if(W.eject()){look.panel=false;mapOn=false;}};$('resume').onclick=resume;$('restart').onclick=()=>start(lastMode);$('quit').onclick=toMenu;$('again').onclick=()=>start(lastMode);$('back').onclick=toMenu;
 /* pilot logbook, kept on this device */
 function readLog(){try{return Object.assign({n:0,win:0,mig:0,uav:0,tgt:0,t:0,land:0},JSON.parse(localStorage.getItem('haniaflight-log')||'{}'));}catch(e){return{n:0,win:0,mig:0,uav:0,tgt:0,t:0,land:0};}}
@@ -4796,6 +4815,45 @@ function campLogistics(){if(!camp.on||camp.n!==2)return'';const c=readCamp(2),w=
   if(lost){c.jets--;c.rep=0;c.faults=[];t=`מטוס אבד, נותרו ${c.jets}. `;}else if(W.dmg.length){c.rep=1;c.faults=W.dmg.map(d=>d.t.split(' ')[0]);t='המטוס חזר פגוע ויישאר בתיקון בגיחה הבאה. ';}else{c.rep=0;c.faults=[];}
   if(c.jets<=0){Object.assign(c,CZ[2],{done:c.done});saveCamp(c,2);camp.reset=true;return t+'לא נשארו מטוסים כשירים. המערכה מתחילה מחדש.';}
   saveCamp(c,2);return t+`במלאי: ${c.aam} טילים, ${c.bomb} חימושים לקרקע.`;}
+/* ===== 4.0 war room: a live operation on a tactical board. Pick a target, fly it, and the front moves with the result ===== */
+const WAR_T=[
+  ['sa11','סוללת SA-11','sead','n',0.6,0.17],['hq','מפקדה בהרים','low','n',0.86,0.2],['conv','שיירת אספקה','convoy','n',0.42,0.23],
+  ['base','בסיס אוויר T-4','strike','c',0.86,0.43],['ewr','מכ"ם התרעה','sead','c',0.6,0.38],['launch','אתר שיגור','strike','c',0.72,0.56],['line','כוחות בקו','cas','c',0.42,0.5],
+  ['port','נמל טילים','naval','s',0.28,0.8],['uav','שדה כטב"מים','stealth','s',0.58,0.75],['depot','מחסני תחמושת','recon','s',0.84,0.88]];
+const WAR_S={n:'צפון',c:'מרכז',s:'דרום'},WAR_M={sead:'דיכוי נ"מ',low:'חדירה נמוכה',convoy:'סיור חמוש',strike:'תקיפה',cas:'סיוע קרוב',naval:'תקיפה ימית',stealth:'ציד כטב"ם',recon:'צילום',intercept:'יירוט'};
+const war={on:false,sel:null};
+function readWar(){try{const w=JSON.parse(localStorage.getItem('haniaflight-war')||'null');if(w&&w.v===1)return w;}catch(e){}return{v:1,dead:{},front:{n:0.3,c:0.3,s:0.3},threat:0,n:0,wins:0,raid:false,log:[]};}
+function saveWar(w){try{localStorage.setItem('haniaflight-war',JSON.stringify(w));}catch(e){}}
+function warPick(){const w=readWar();if(w.raid)return{id:'raid',name:'גל תקיפה של האויב',m:'intercept',sec:'c',x:0.95,y:0.5};const t=WAR_T.find(q=>q[0]===war.sel&&!w.dead[q[0]])||WAR_T.find(q=>!w.dead[q[0]]);return t?{id:t[0],name:t[1],m:t[2],sec:t[3],x:t[4],y:t[5]}:null;}
+function drawWar(){const cv=$('warMap');if(!cv||!cv.offsetWidth)return;const d=Math.min(window.devicePixelRatio||1,2),Wd=cv.offsetWidth,H=Math.round(Wd*0.66);cv.width=Wd*d;cv.height=H*d;cv.style.height=H+'px';const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);
+  const w=readWar(),G='#46ff8c',X=v=>v*Wd,Y=v=>v*H,mono=getComputedStyle(document.body).getPropertyValue('--mono');x.fillStyle='#030805';x.fillRect(0,0,Wd,H);
+  x.strokeStyle='rgba(70,255,140,.07)';x.lineWidth=1;for(let i=1;i<12;i++){x.beginPath();x.moveTo(X(i/12),0);x.lineTo(X(i/12),H);x.stroke();}for(let i=1;i<8;i++){x.beginPath();x.moveTo(0,Y(i/8));x.lineTo(Wd,Y(i/8));x.stroke();}
+  /* the sea on the west, the coast wavy */x.fillStyle='rgba(30,90,140,.35)';x.beginPath();x.moveTo(0,0);for(let i=0;i<=20;i++){const yy=i/20;x.lineTo(X(0.1+Math.sin(yy*9)*0.025+yy*0.08),Y(yy));}x.lineTo(0,H);x.fill();
+  /* the front, sector by sector: ours to the west of it */const fx=k=>0.3+w.front[k]*0.45,pts=[[fx('n'),0],[fx('n'),0.3],[fx('c'),0.36],[fx('c'),0.64],[fx('s'),0.7],[fx('s'),1]];
+  x.fillStyle='rgba(70,255,140,.06)';x.beginPath();x.moveTo(0,0);for(const q of pts)x.lineTo(X(q[0]),Y(q[1]));x.lineTo(0,H);x.fill();x.fillStyle='rgba(255,92,79,.06)';x.beginPath();x.moveTo(Wd,0);for(const q of pts)x.lineTo(X(q[0]),Y(q[1]));x.lineTo(Wd,H);x.fill();
+  x.strokeStyle='#ffbe55';x.lineWidth=2;x.setLineDash([8,5]);x.beginPath();pts.forEach((q,i)=>i?x.lineTo(X(q[0]),Y(q[1])):x.moveTo(X(q[0]),Y(q[1])));x.stroke();x.setLineDash([]);
+  x.strokeStyle='rgba(70,255,140,.25)';x.setLineDash([3,6]);for(const yy of[1/3,2/3]){x.beginPath();x.moveTo(0,Y(yy));x.lineTo(Wd,Y(yy));x.stroke();}x.setLineDash([]);
+  x.font=`11px ${mono}`;x.direction='ltr';x.fillStyle='rgba(70,255,140,.6)';x.textAlign='left';x.fillText('NORTH',6,14);x.fillText('CENTER',6,Y(1/3)+14);x.fillText('SOUTH',6,Y(2/3)+14);x.textAlign='right';x.fillText(`OPS ${w.n}  WIN ${w.wins}  THREAT ${w.threat}`,Wd-6,14);
+  const sel=warPick();for(const t of WAR_T){const dead=!!w.dead[t[0]],px=X(t[4]),py=Y(t[5]),on=sel&&sel.id===t[0];
+    if(dead){x.strokeStyle='rgba(160,170,165,.6)';x.lineWidth=2;x.beginPath();x.moveTo(px-6,py-6);x.lineTo(px+6,py+6);x.moveTo(px+6,py-6);x.lineTo(px-6,py+6);x.stroke();}
+    else{x.fillStyle=on?'#ff5c4f':'rgba(255,92,79,.75)';x.beginPath();x.moveTo(px,py-8);x.lineTo(px+8,py);x.lineTo(px,py+8);x.lineTo(px-8,py);x.closePath();x.fill();}
+    if(on){x.strokeStyle=G;x.lineWidth=1.5;const r=16;x.beginPath();for(const[sx,sy]of[[-1,-1],[1,-1],[1,1],[-1,1]]){x.moveTo(px+sx*r,py+sy*r*0.4);x.lineTo(px+sx*r,py+sy*r);x.lineTo(px+sx*r*0.4,py+sy*r);}x.stroke();}
+    x.font=`600 ${on?12:10}px ${getComputedStyle(document.body).getPropertyValue('--body')}`;x.direction='rtl';x.textAlign='center';x.fillStyle=dead?'rgba(160,170,165,.6)':on?'#d9ffe6':'rgba(185,255,210,.75)';x.fillText(t[1],px,py+(on?28:22));}
+  if(w.raid){const t=(performance.now()/400|0)%2;x.strokeStyle=t?'#ff5c4f':'rgba(255,92,79,.4)';x.lineWidth=2.5;for(const yy of[0.42,0.5,0.58]){x.beginPath();x.moveTo(X(0.98),Y(yy));x.lineTo(X(0.86),Y(yy));x.lineTo(X(0.89),Y(yy)-5);x.moveTo(X(0.86),Y(yy));x.lineTo(X(0.89),Y(yy)+5);x.stroke();}}
+  /* our base */x.fillStyle=G;x.beginPath();x.arc(X(0.2),Y(0.5),5,0,7);x.fill();x.font=`11px ${mono}`;x.direction='ltr';x.textAlign='center';x.fillText('BASE',X(0.2),Y(0.5)+17);}
+function showWar(){const el=$('warBox');if(!el)return;const w=readWar(),left=WAR_T.filter(t=>!w.dead[t[0]]),sel=warPick();
+  $('warStat').textContent=left.length?`${WAR_T.length-left.length} מתוך ${WAR_T.length} יעדים הושמדו`:'המבצע הסתיים בניצחון';
+  $('warList').innerHTML=WAR_T.map(t=>`<button data-war="${t[0]}" aria-pressed="${!!(sel&&sel.id===t[0])}"${w.dead[t[0]]||w.raid?' disabled':''}>${t[1]}</button>`).join('');
+  $('warSel').innerHTML=sel?(w.raid?`<b class="raid">התרעה: ${sel.name} בדרך לבסיסים. היירוט קודם לכל יעד אחר.</b>`:`<b>${sel.name}</b> · ${WAR_M[sel.m]} · גזרת ${WAR_S[sel.sec]}`)+(w.log.length?`<span class="note">${w.log[w.log.length-1]}</span>`:''):'<b>כל היעדים הושמדו.</b> <span class="note">אפשר לפתוח מבצע חדש.</span>';
+  $('warGo').disabled=!sel;$('warGo').textContent=sel?(w.raid?'ליירוט':'טוס למשימה'):'המבצע הושלם';drawWar();}
+function warResult(){if(!war.on)return'';war.on=false;const w=readWar(),t=war.cur;if(!t)return'';const win=!!W.over.win;w.n++;let msg;
+  if(t.id==='raid'){w.raid=false;if(win){w.threat=0;w.wins++;msg='חדר מלחמה: גל התקיפה נבלם. הלחץ על הבסיסים ירד.';}else{for(const k in w.front)w.front[k]=Math.max(0,w.front[k]-0.17);msg='חדר מלחמה: הגל עבר. הקו נסוג בכל הגזרות.';}}
+  else if(win){w.dead[t.id]=1;w.wins++;w.front[t.sec]=Math.min(1,w.front[t.sec]+0.34);w.threat=Math.max(0,w.threat-1);msg=`חדר מלחמה: ${t.name} הושמד. הקו בגזרת ${WAR_S[t.sec]} התקדם.`;}
+  else{w.threat++;w.front[t.sec]=Math.max(0,w.front[t.sec]-0.17);msg=`חדר מלחמה: ${t.name} לא הושמד. האויב לוחץ בגזרת ${WAR_S[t.sec]}.`;}
+  if(!w.raid&&WAR_T.some(q=>!w.dead[q[0]])&&(w.threat>=3||(w.n%4===0&&t.id!=='raid'))){w.raid=true;msg+=' התרעה: גל תקיפה של האויב בדרך.';}
+  if(!WAR_T.some(q=>!w.dead[q[0]])){msg='חדר מלחמה: כל היעדים הושמדו. ניצחון במבצע!';try{unlock('war');}catch(e){}}
+  w.log.push(msg);w.log=w.log.slice(-6);saveWar(w);showWar();return msg;}
+function warGo(){const t=warPick();if(!t)return;war.cur=t;war.on=true;camp.on=false;daily.on=false;const needS=['sead','low','convoy','strike','cas','naval','recon'].includes(t.m);if(needS&&!R.PLANES[opts.plane].spice)opts.plane='F15I';if(R.PLANES[opts.plane].trainer)opts.plane='F15I';opts.mission=t.m;applyOpts();start(lastMode=t.m==='intercept'||t.m==='stealth'?'air':'runway');war.on=true;}
 function campResult(){$('campSkip').hidden=true;if(!camp.on)return'';const lg=campLogistics();if(camp.reset){camp.reset=false;return lg;}const c=readCamp(),id=CL(camp.n)[c.i].id;if(W.missionId!==id)return lg;if(camp.n===3&&W.flags.trap){c.traps++;c.wires+=W.flags.trap;}
   if(!W.over.win){$('campSkip').hidden=false;return(lg?lg+' ':'')+'המערכה: השלב לא הושלם. אפשר לנסות שוב, או להמשיך בלעדיו ולשאת בתוצאות בשלבים הבאים.';}return(lg?lg+' ':'')+campAdvance(c,true);}
 $('campSkip').onclick=()=>{$('dCamp').textContent=campAdvance(readCamp(),false);$('campSkip').hidden=true;camp.on=false;};
@@ -4817,6 +4875,8 @@ function openBrief(n=camp.n){camp.n=n;const c=readCamp(n),st=CL(n)[c.i];let pl=R
     const BW=new R.World(Object.assign({start:'air',plane:opts.plane,mission:st.id,foe:st.foe},(camp.on=true,campOpts()))),sW=W,sc=ctx,sv=vw,sh=vh,su=u;camp.on=false;
     try{W=BW;ctx=cv.getContext('2d');ctx.setTransform(d,0,0,d,0,0);ctx.direction='ltr';ctx.textBaseline='middle';vw=r.width;vh=r.height;mapBox=true;drawMap(BW.player,BW.player.euler());}
     finally{W=sW;ctx=sc;vw=sv;vh=sh;u=su;mapBox=false;}});}
+$('warGo').onclick=warGo;$('warReset').onclick=()=>{if($('warReset').dataset.sure!=='1'){$('warReset').dataset.sure='1';$('warReset').textContent='בטוח? לחץ שוב';setTimeout(()=>{$('warReset').dataset.sure='';$('warReset').textContent='מבצע חדש';},3000);return;}try{localStorage.removeItem('haniaflight-war');}catch(e){}war.sel=null;$('warReset').dataset.sure='';$('warReset').textContent='מבצע חדש';showWar();};
+$('warList').onclick=e=>{const b=e.target.closest('[data-war]');if(b){war.sel=b.dataset.war;showWar();}};$('warMap').onclick=e=>{const r=$('warMap').getBoundingClientRect(),mx=(e.clientX-r.left)/r.width,my=(e.clientY-r.top)/r.height,w=readWar();let best=null,bd=0.08;for(const t of WAR_T){if(w.dead[t[0]])continue;const dd=Math.hypot(t[4]-mx,(t[5]-my)*0.66);if(dd<bd){bd=dd;best=t[0];}}if(best){war.sel=best;showWar();}};
 $('campGo').onclick=()=>openBrief(1);$('campGo2').onclick=()=>openBrief(2);$('campGo3').onclick=()=>openBrief(3);$('bBack').onclick=()=>show('brief',false);
 $('bGo').onclick=()=>{const st=CL(camp.n)[readCamp().i];show('brief',false);daily.on=false;camp.on=true;start(lastMode=st.id==='duel'||st.id==='escort'?'air':'runway');};
 $('bCold').onclick=()=>{show('brief',false);daily.on=false;camp.on=true;start(lastMode='cold');};
@@ -4842,7 +4902,7 @@ $('dailyGo').onclick=dailyStart;
 const ACH=[['first','טיסה ראשונה','סיימת גיחה'],['kill','הפלה ראשונה','הפלת מטוס אויב'],['ace','אס','חמש הפלות מטוסים במצטבר'],['gun','תותחן','הפלה בתותח'],['butter','נחיתת חמאה','נגיעה בפחות מ-200 רגל לדקה'],
   ['cold','מהדת"ק','המראה אחרי התנעה מלאה מהדת"ק'],['tanker','מחובר','תדלוק אווירי שלם'],['sead','ציד סוללות','כל הסוללות שותקו'],['clean','בלי שריטה','משימה שהושלמה בלי נזק'],
   ['night','ינשוף','משימה שהושלמה בלילה'],['guard','שומר','ליווי ששני המובילים שרדו בו'],['storm','כל מזג אוויר','משימה שהושלמה במזג אוויר סוער'],['campaign','מערכה','כל שבעת שלבי המערכה ברצף'],['eject','כיסא חם','נטשת ונחלצת'],['home','סגירת מעגל','חזרת עם המטוס לתוך הדת"ק'],['school','תלמיד מצטיין','השלמת שיעור הדרכה מתקדם'],
-  ['pair','זוג','נחיתה זוגית עם מספר שתיים'],['rescue','מלאך שומר','חילוץ שהצליח'],['hook','בכבל','עצירה בכבל הבלימה'],['relight','חזרה לחיים','התנעת מנוע באוויר'],['daily','יום אחר יום','השלמת שלושה אתגרים יומיים'],['campaign2','מעבר לים','כל חמשת שלבי המערכה השנייה ברצף']];
+  ['war','חדר מלחמה','ניצחון במבצע חדר המלחמה'],['pair','זוג','נחיתה זוגית עם מספר שתיים'],['rescue','מלאך שומר','חילוץ שהצליח'],['hook','בכבל','עצירה בכבל הבלימה'],['relight','חזרה לחיים','התנעת מנוע באוויר'],['daily','יום אחר יום','השלמת שלושה אתגרים יומיים'],['campaign2','מעבר לים','כל חמשת שלבי המערכה השנייה ברצף']];
 function readAch(){try{return JSON.parse(localStorage.getItem('haniaflight-ach')||'{}')||{};}catch(e){return{};}}
 const newAch=[];function unlock(id){const a=readAch();if(a[id])return;a[id]=Date.now();try{localStorage.setItem('haniaflight-ach',JSON.stringify(a));}catch(e){}newAch.push(id);showAch();}
 function showAch(){const a=readAch(),el=$('achList');if(!el)return;el.innerHTML=ACH.map(x=>`<div class="ach${a[x[0]]?' on':''}"><b>${x[1]}</b><span>${x[2]}</span></div>`).join('');$('achCount').textContent=`${ACH.filter(x=>a[x[0]]).length} מתוך ${ACH.length}`;}
@@ -4917,7 +4977,7 @@ function xpDebrief(){const s=W.stats,el=$('dXp');if(!el)return;const gain=20+(W.
 /* flyover smoke: blue from the leader, white from the wings, yours when switched on */
 function flySmoke(dt){const A=W.fly,trail=(ac,col)=>{if(!ac||!ac.alive)return;const f=qrot(ac.q,FWD),b=vadd(ac.pos,vmul(f,-9));spawn(b,vmul(ac.vel,0.15),7,2.5,16,col,0.55,{drag:0.6});};
   if(A.smoke){trail(A.lead,[0.22,0.42,0.95]);for(const w of A.wing)trail(w.ac,[0.96,0.96,0.97]);}if(W.player.smoke)trail(W.player,[0.96,0.96,0.97]);}
-function debrief(){mpg.end();if(xr.on&&xr.session)xr.session.end().catch(()=>{});hush();state='debrief';writeLog();const best=judge();$('dCamp').textContent=[campResult(),dailyResult()].filter(Boolean).join(' · ');hpAward();$('dAch').innerHTML=newAch.map(id=>{const x=ACH.find(q=>q[0]===id);return `<span>הישג חדש: <b>${x[1]}</b> · ${x[2]}</span>`;}).join('');if(rec.length)recFrame();drawDebriefMap();try{xpDebrief();}catch(e){console.warn('xp',e);}{const el=$('dKills');el.innerHTML=kills.length?'<span class="note">צפייה בפגיעה, בהילוך איטי:</span>'+kills.map((k,i)=>`<button data-kill="${i}">${esc(k.name)} · ${esc(k.wpn)}</button>`).join(''):'';for(const b of el.querySelectorAll('[data-kill]'))b.onclick=()=>startReplay(kills[+b.dataset.kill]);}$('watch').hidden=rec.length<20;const o=W.over,s=W.stats,p=W.player,mm=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
+function debrief(){mpg.end();if(xr.on&&xr.session)xr.session.end().catch(()=>{});hush();state='debrief';writeLog();const best=judge();$('dCamp').textContent=[campResult(),dailyResult(),warResult()].filter(Boolean).join(' · ');hpAward();$('dAch').innerHTML=newAch.map(id=>{const x=ACH.find(q=>q[0]===id);return `<span>הישג חדש: <b>${x[1]}</b> · ${x[2]}</span>`;}).join('');if(rec.length)recFrame();drawDebriefMap();try{xpDebrief();}catch(e){console.warn('xp',e);}{const el=$('dKills');el.innerHTML=kills.length?'<span class="note">צפייה בפגיעה, בהילוך איטי:</span>'+kills.map((k,i)=>`<button data-kill="${i}">${esc(k.name)} · ${esc(k.wpn)}</button>`).join(''):'';for(const b of el.querySelectorAll('[data-kill]'))b.onclick=()=>startReplay(kills[+b.dataset.kill]);}$('watch').hidden=rec.length<20;const o=W.over,s=W.stats,p=W.player,mm=t=>`${Math.floor(t/60)}:${String(Math.floor(t%60)).padStart(2,'0')}`;
   $('dTitle').textContent=o.title;$('dReason').textContent=o.reason||'';$('debrief').dataset.win=o.win?'1':'';
   const rows=W.missionId==='tanker'?[['דלק שהתקבל',`${Math.round(W.ar.taken).toLocaleString('en')} ק"ג`]]:W.missionId==='duel'?[[W.foeName+' שהופלו',`${s.mig} מתוך ${W.migs.length}`]]:W.missionId==='escort'?[['מטוסי תקיפה ששרדו',`${W.strikers.filter(k=>k.ac.alive).length} מתוך ${W.strikers.length}`],['מטרות שהושמדו',`${s.tgt} מתוך ${W.nPrimary}`],['מטוסי אויב שהופלו',`${s.mig} מתוך ${W.migs.length}`]]:W.missionId==='sead'?[['סוללות ששותקו',`${s.tgt} מתוך ${W.nPrimary}`],[W.foeName+' שהופלו',`${s.mig} מתוך ${W.migs.length}`]]:W.missionId==='convoy'?[['כלי רכב שהושמדו',`${s.tgt} מתוך ${W.nPrimary}`],['סוללת הליווי',s.sam?'הושמדה':'לא הושמדה']]:W.missionId==='naval'?[['ספינות שהוטבעו',`${s.tgt} מתוך 3`],['טילים ששוגרו',s.shots]]:W.missionId==='low'?[['המטרה',W.ground.find(g=>g.primary).alive?'לא הושמדה':'הושמדה'],['מול ה-TOT',W.low.hitT!=null?(()=>{const d=Math.round(W.low.hitT-W.tot);return Math.abs(d)<=10?'בזמן ('+(d>=0?'+':'')+d+' ש\')':(d>0?'איחור ':'הקדמה ')+Math.abs(d)+' ש\'';})():'—'],['זוהית במכ"ם',W.low.detected?'כן':'לא']]:W.missionId==='cas'?[['מטרות שהושמדו',`${s.casOk||0} מתוך 3`],['שחרורים בלי אישור',String(W.cas?W.cas.viol:0)],['פגיעה בכוחותינו',s.own?'כן':'לא']]:W.missionId==='csar'?[['המסוק',W.helo.alive?(W.helo.phase==='home'?'חזר עם הטייס':'עדיין באוויר'):'הופל'],[W.foeName+' שהופלו',`${s.mig} מתוך ${W.migs.length}`]]:W.missionId==='recon'?[['אתרים שצולמו',`${s.tgt} מתוך 3`],[W.foeName+' שהופלו',`${s.mig} מתוך ${W.migs.length}`]]:W.missionId==='stealth'?[['הכטב"ם החמקן',W.stealthUav.alive?(W.stealthUav.leaked?'חדר':'לא יורט'):'יורט'],['כטב"מי הטעיה שהופלו',`${s.uav-(W.stealthUav.alive?0:1)} מתוך 3`]]:W.fly?[]:W.missionId==='train'?[['מטרות אימון שהופלו',`${s.uav} מתוך 2`]]:W.missionId==='intercept'?[['איומים שהופלו',`${s.uav} מתוך ${W.nDrone}`],['חדרו',s.leak]]:[['כטב"מים שהופלו',`${s.uav} מתוך 4`+(s.leak?` (${s.leak} חדרו)`:'')],['מיג-29 שהופלו',`${s.mig} מתוך 2`],['מטרות אתר השיגור',`${s.tgt} מתוך 3`],['מכ"ם סוללת הנ"מ',s.sam?'הושמד':'לא הושמד']];
   if(W.atcFull)rows.push(['הפרות מגדל',W.atc.viol.length?W.atc.viol.map(k=>({start:'התנעה',taxi:'הסעה',to:'המראה',land:'נחיתה'})[k]+' ללא אישור').join(', '):'אין']);
