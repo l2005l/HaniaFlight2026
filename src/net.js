@@ -244,7 +244,7 @@ const mpUi={
     const crewM={},planes={[MP.id]:opts.plane};for(const P of MP.peers.values())planes[P.id]=P.plane;
     if(r.mode==='coop')for(const P of MP.peers.values()){const pi=P.seat;if(P.role!=='wso'||!pi)continue;const pil=pi===MP.id?{role:'pilot',plane:opts.plane}:MP.peers.get(pi);
       if(pil&&pil.role!=='wso'&&TWO_SEAT.includes(pil.plane)&&!Object.values(crewM).includes(pi))crewM[P.id]=pi;}
-    const cfg={t:'start',mode:r.mode,teams,crew:crewM,planes,start:r.start,mission:['train'].includes(opts.mission)?'strike':opts.mission,diff:opts.diff,tod:opts.tod,wx:opts.wx,seed:(Math.random()*2**31)|0,order};
+    const cfg={t:'start',mode:r.mode,teams,crew:crewM,planes,start:r.start,mission:['train','flyover'].includes(opts.mission)?'strike':opts.mission,diff:opts.diff,tod:opts.tod,wx:opts.wx,seed:(Math.random()*2**31)|0,order};
     MP.send(cfg,true);mpg.begin(cfg);},
   share(){const u=location.origin+location.pathname+'?room='+MP.code,t=`בוא לטוס איתי ב-HaniaFlight. קוד חדר: ${MP.code}\n${u}`;
     if(navigator.share)navigator.share({text:t}).catch(()=>{});else{try{navigator.clipboard.writeText(t);toast('הקישור הועתק');}catch(e){}}}};

@@ -621,6 +621,7 @@ const PLANES={
   F15C:{type:'F15C',name:'F-15 בז',unit:'טייסת 133 · אבירי הזנב הכפול',call:'בז',aim120:4,python:4,spice:0,gun:940,mrm:'DERBY',srm:'PYTHON4',bomb:{name:'SPICE',mass:0,soft:0,hard:0},fuelRwy:6000,fuelAir:5800,base:150,tankKg:1850,maxTanks:3,mtow:30800,eye:[0,1.15,-4.6],chase:[8,34]}};
 class World{
   constructor(o={}){
+    if(o.mission==='flyover')o=Object.assign({},o,{mission:'train',lesson:'flyover',start:'air'});
     buildTerrain();this.time=0;this.real=true;this.diff=DIFF[o.diff]?o.diff:'normal';this.d=DIFF[this.diff];this.events=[];this.missiles=[];this.bombs=[];this.bullets=[];
     const pl0=PLANES[o.plane]||PLANES.F15I,M=o.mission,duel=M==='duel',tank=M==='tanker',train=M==='train',conv=M==='convoy',esc=M==='escort',sead=M==='sead'&&!!pl0.spice,
       csar=M==='csar',cas=M==='cas'&&!!pl0.spice,low=M==='low'&&!!pl0.spice,recon=M==='recon'&&!!pl0.spice,stl=M==='stealth',naval=M==='naval'&&!!pl0.spice,icpt=M==='intercept'||(!pl0.spice&&!duel&&!tank&&!train&&!conv&&!esc&&!csar&&!stl),
@@ -648,7 +649,7 @@ class World{
     /* ground crew for a start from the shelter: clears each engine, pulls the chocks, marshals the jet out and salutes */
     this.crew={phase:cold?'pre':'idle',t:0,warned:0,arm:'wait',armT:0,homeAt:null};this.sys.chocks=cold;this.sys.pins=cold;this.autoStart=false;this.autoT=0;this.dmg=[];this.dmgRadar=false;this.dmgRwr=false;
     this.radar={mode:'RWS',rng:40};this.ar={state:'none',t:0,taken:0,rel:v3(),dist:1e9,range:1e9};
-    this.lesson=train?(['land','ils','refuel','ground','evade','form',...(cvn?['carrier']:[])].includes(o.lesson)?o.lesson:'basic'):null;
+    this.lesson=train?(['land','ils','refuel','ground','evade','form','flyover',...(cvn?['carrier']:[])].includes(o.lesson)?o.lesson:'basic'):null;
     this.tanker=duel||(train&&this.lesson!=='refuel')?null:new Tanker(...(THEATRE.tanker||[26000,-24000]),6000);this.friends=this.tanker?[this.tanker]:[];
     if(air)this.player.vel=v3(250,0,0);
     if(tank||this.lesson==='refuel'){const k=this.tanker,p=this.player;p.pos=v3(k.pos.x-2200,k.pos.y-70,k.pos.z);p.vel=v3(190,0,0);p.fuel=Math.round(p.t.fuelMax*0.3);p.ctl.throttle=p.eng=0.75;}
@@ -751,6 +752,7 @@ class World{
     if(this.lesson==='form'){/* a leader of the same type ahead and to the left; the pilot is number two */
       const p=this.player,L=new Aircraft(pl.type,{x:p.pos.x+260,y:p.pos.y+20,z:p.pos.z-70,hdg:Math.PI/2,pitch:0.04,speed:235,throttle:0.8,fuel:pl.fuelAir});L.label='1';L.model=pl.type;L.side=0;L.kind='air';L.lead=true;
       this.formLead={ac:L,ph:0,t:0,hdg:Math.PI/2,alt:p.pos.y+20,spd:235};this.friends.push(L);this.air=this.air.filter(e=>e!==L);this.formJoin(L,'wing');}
+    if(this.lesson==='flyover')this.flySetup(pl);
     if(cvn){const cv=this.carrier,p=this.player;p.hasHook=true;
       if(this.lesson==='carrier'){/* on final, four miles behind the ship on the 3.5 degree slope, slow, nothing down yet */
         const d=7400,pt=cv.landPt(CV.aim-d),h=CV.h+d*Math.tan(CV.gs);p.pos=v3(pt.x,h,pt.z);p.q=qeuler(cv.landHdg,0.02,0);const f=v3(Math.sin(cv.landHdg),0,-Math.cos(cv.landHdg));p.vel=vmul(f,80);
@@ -1272,7 +1274,7 @@ class World{
     }
   }
   /* guided first flight: one small task at a time, each acknowledged by the instructor */
-  train(){const p=this.player,f=this.flags,fw=qrot(p.q,FWD),hd=(Math.atan2(fw.x,-fw.z)*R2D+360)%360;
+  train(){if(this.lesson==='flyover')return;const p=this.player,f=this.flags,fw=qrot(p.q,FWD),hd=(Math.atan2(fw.x,-fw.z)*R2D+360)%360;
     if(!p.alive){if(!this.over)this.over={win:false,title:'המטוס אבד',reason:p.crash};return;}
     const tgt=(d)=>{const a=Math.atan2(fw.x,-fw.z),t=new Drone(p.pos.x+Math.sin(a)*d,Math.max(p.pos.y-300,terrainH(p.pos.x,p.pos.z)+900),p.pos.z-Math.cos(a)*d,0);t.orbit=true;t.spd=45;this.drones.push(t);this.air.push(t);this.events.push({type:'spawn',e:t});return t;};
     const L=this.lesson,A=this.ar,g0=this.ground[0];
@@ -1377,6 +1379,30 @@ class World{
       w.x=this.windB.x*this.gk;w.z=this.windB.z*this.gk;}}
   /* formation: keep the slot by the leader. The error is measured in the leader's frame; time in position, average error and the best
      unbroken stretch make the score. */
+  /* Independence Day flyover: a diamond of four along the coast, the crowd scores each pass on how tight you hold your slot */
+  flySetup(pl){const p=this.player,TH=THEATRE,ALT=460;let G;
+    if(TH.id==='israel'){const xz=(la,lo)=>({x:(lo-ISR.lon0)*ISR.kx,z:-(la-ISR.lat0)*ISR.kz});
+      G=[['נתניה',32.335,34.848],['הרצליה',32.166,34.797],['תל אביב',32.085,34.765],['בת ים',32.018,34.738],['אשדוד',31.808,34.632]].map(r=>Object.assign({name:r[0]},xz(r[1],r[2])));}
+    else{const h0=Math.atan2(p.vel.x,-p.vel.z)||Math.PI/2,names=['קהל בחוף','מעל העיר','מול הבמה','מעל הנמל','הקהל האחרון'];G=[];let x=p.pos.x,z=p.pos.z,h=h0;
+      for(let i=0;i<5;i++){h+=i===2?0.6:i===3?-0.6:0;x+=Math.sin(h)*11000;z+=-Math.cos(h)*11000;G.push({name:names[i],x,z});}}
+    for(const g of G)g.y=Math.max(0,terrainH(g.x,g.z))+ALT;
+    const d0=vnorm(v3(G[0].x-G[1].x,0,G[0].z-G[1].z)),st=v3(G[0].x+d0.x*9000,G[0].y,G[0].z+d0.z*9000),hdg=Math.atan2(-d0.x,d0.z),spd=215;
+    const mk=(lbl,pos)=>{const a=new Aircraft(pl.type,{x:pos.x,y:pos.y,z:pos.z,hdg,pitch:0.02,speed:spd,throttle:0.7,fuel:pl.fuelAir});a.label=lbl;a.model=pl.type;a.side=0;a.kind='air';return a;};
+    const L=mk('1',st);L.lead=true;this.friends.push(L);this.air=this.air.filter(e=>e!==L);
+    const wing=[{off:v3(-28,-3,60)},{off:v3(0,-9,125)}].map((w,i)=>{const a=mk(String(i===0?2:4),vadd(st,qrot(L.q,w.off)));this.friends.push(a);return Object.assign(w,{ac:a});});
+    p.pos=vadd(st,qrot(L.q,v3(28,-3,60)));p.q={...L.q};p.vel={...L.vel};p.ctl.throttle=p.eng=0.7;p.smoke=false;
+    this.fly={lead:L,wing,g:G,i:0,t:0,spd,warned:-1,passes:[],endT:null};this.formJoin(L,'wing');
+    this.msg(`מוביל: מטס יום העצמאות. אני אחד, אתה שלוש בכנף ימין. ${G.length} מעברים מעל הקהל, ראשון ${G[0].name}. עשן בכל מעבר.`);}
+  flyStep(dt){const A=this.fly;if(!A)return;const L=A.lead,p=this.player;if(!L.alive)return;A.t+=dt;
+    const G=A.g[Math.min(A.i,A.g.length-1)],dx=G.x-L.pos.x,dz=G.z-L.pos.z,dh=Math.hypot(dx,dz),fh=A.i<A.g.length?v3(dx/Math.max(dh,1),0,dz/Math.max(dh,1)):vnorm(v3(L.vel.x,0,L.vel.z));
+    const dir=vnorm(v3(fh.x,clamp((G.y-L.pos.y)/2500,-0.1,0.1),fh.z));apSteer(L,dir,0.3);L.ctl.throttle=L.V<A.spd-3?0.95:L.V<A.spd+3?0.7:0.45;L.step(dt);
+    for(const w of A.wing){const a=w.ac;a.pos=vadd(L.pos,qrot(L.q,w.off));a.q={...L.q};a.vel={...L.vel};a.V=L.V;}
+    A.smoke=A.i<A.g.length&&dh<5000;
+    if(A.i<A.g.length){if(dh<7000&&A.warned<A.i){A.warned=A.i;this.msg(`מוביל: ${G.name} בעוד חצי דקה. עשן, עכשיו. להדק מבנה.`);this.events.push({type:'formcall'});}
+      if(dh<450||(dh<2500&&dx*L.vel.x+dz*L.vel.z<0)){const F=this.form,e=F&&F.err?F.err.d:999,sm=!!p.smoke,sc=Math.round(clamp(100-(e-12)*100/108,0,100)*(sm?1:0.85));
+        A.passes.push({name:G.name,err:Math.round(e),sc,sm});this.msg(`${G.name}: ${sc} נקודות מהקהל${sm?'':' (בלי עשן)'} · מרחק מהעמדה ${Math.round(e)} מ'.`);this.events.push({type:'formcall'});A.i++;if(A.i>=A.g.length)A.endT=A.t+12;}}
+    else if(A.endT!=null&&A.t>A.endT&&!this.over){const r=this.formEnd(),avg=A.passes.reduce((a,q)=>a+q.sc,0)/Math.max(1,A.passes.length),grade=Math.round(avg*0.6+(r?r.pct:0)*0.4);A.grade=grade;
+      this.over={win:grade>=60,title:grade>=85?'מטס מושלם':grade>=60?'המטס עבר בהצלחה':'המבנה התפרק',reason:`ציון ${grade} מתוך 100. ${grade>=85?'הקהל על הרגליים.':grade>=60?'מבנה יפה, יש מה להדק.':'בפעם הבאה: קרוב יותר ויציב יותר במעברים.'}`};}}
   formSlot(F){const L=F.lead,S=FORM[F.kind];let q=L.q;if(S.flat){const f=qrot(q,FWD);q=qeuler(Math.atan2(f.x,-f.z),0,0);}return vadd(L.pos,qrot(q,v3(S.x,S.y,S.z)));}
   formJoin(lead,kind){if(!lead){if(this.form)this.formEnd();this.form=null;return;}this.form={lead,kind:kind||'wing',t:0,inT:0,sum:0,run:0,best:0,err:null};}
   formKind(k){const F=this.form;if(!F)return;F.kind=k||({wing:'trail',trail:'spread',spread:'wing'})[F.kind];F.run=0;}
@@ -1400,7 +1426,7 @@ class World{
     this.time+=dt;const p=this.player;
     this.wxStep(dt);p.turb=CLOUDS.length?turbAt(p.pos,this.wx==='storm')*(this.wx==='storm'?this.wxF:1):0;
     /* in the back seat the jet is flown on the pilot's machine: here it only follows */
-    this.systems(dt);if(!this.mirror){this.joinStep(dt);p.step(dt);this.catStep(dt);}this.cvStep(dt);this.leadStep(dt);this.formStep(dt);for(const k of this.friends)if(k.type==='TANKER')k.step(dt);if(this.helo&&this.net!=='guest')this.helo.step(dt,this);
+    this.systems(dt);if(!this.mirror){this.joinStep(dt);p.step(dt);this.catStep(dt);}this.cvStep(dt);this.leadStep(dt);this.flyStep(dt);this.formStep(dt);for(const k of this.friends)if(k.type==='TANKER')k.step(dt);if(this.helo&&this.net!=='guest')this.helo.step(dt,this);
     if(this.net==='guest'){for(const L of[this.migs,this.drones,this.strikers.map(k=>k.ac)])for(const m of L)if(m.alive&&m.vel)m.pos=vadd(m.pos,vmul(m.vel,dt));if(this.helo&&this.helo.vel)this.helo.pos=vadd(this.helo.pos,vmul(this.helo.vel,dt));}
     else{
     for(const ai of this.migAI)ai.update(dt,this);
