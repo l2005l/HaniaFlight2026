@@ -11,7 +11,11 @@ const rnd=(()=>{let a=1234567;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 /* loading is split into slices with a pause between them, so the page paints, the bar moves and taps register */
 const tick=()=>new Promise(r=>setTimeout(r,0)),loadBar=document.querySelector('#loading .bar i');
 const prog=p=>{if(loadBar){loadBar.style.animation='none';loadBar.style.width=Math.round(p*100)+'%';}return tick();};
-let theatre0='south',demFail=false,q0='high';try{const o=JSON.parse(localStorage.getItem('haniaflight-opts')||'{}');q0=o.q||(matchMedia('(pointer:coarse)').matches?'low':'high');if(o.theatre==='north'||o.theatre==='far'){theatre0=o.theatre;R.setTheatre(o.theatre);}
+let theatre0='south',demFail=false,q0='high';try{const o=JSON.parse(localStorage.getItem('haniaflight-opts')||'{}');q0=o.q||(matchMedia('(pointer:coarse)').matches?'low':'high');
+  /* the world edition: the map and the home base follow the jet and who flies it (a campaign stage may ask for its own map) */
+  if(R.GLOBAL){const g=R.globalHome(R.PLANES[o.plane]?o.plane:'F15I');let th=g.th;try{const pd=localStorage.getItem('haniaflight-pend');if(pd==='camp2')th='far';else if(pd==='camp3')th='south';}catch(e){}
+    theatre0=th;R.setTheatre(th);R.setBase(g.base,g.lat,g.lon,g.snow);}
+  else if(o.theatre==='north'||o.theatre==='far'){theatre0=o.theatre;R.setTheatre(o.theatre);}
   /* the real map: real heights, downloaded once (the service worker keeps it for offline play) */
   else if(o.theatre==='israel'){try{const lt=document.getElementById('loadText');if(lt)lt.textContent='טוען את מפת ישראל…';const r=await fetch('data/israel-dem.bin');if(!r.ok)throw new Error(r.status);R.setTheatre('israel',new Int16Array(await r.arrayBuffer()),o.isrBase);theatre0='israel';}catch(e){demFail=true;}}}catch(e){}
 for(const p of R.terrainSteps())await prog(p*0.55);
@@ -200,6 +204,10 @@ function isrCol(x,z,hh,patch){const I=R.ISR,LL=I.ll(x,z),lat=LL.lat,lon=LL.lon;i
   /* built-up areas read as town from the air */
   let u=0;for(const[cx,cz,r]of CITYXY){const d=Math.hypot(x-cx,z-cz);if(d<r*1.3)u=Math.max(u,1-sstep(d,r*0.55,r*1.3));}if(u>0)c=lerp3(c,[0.6,0.58,0.53],u*0.75);return c;}
 const lerp3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+/* the north of Europe: dark forest and bog in the lowlands, bare rock and heather higher up, snow above the snow line, pale shores */
+function nordCol(x,z,hh,sl,patch){const sn=R.THEATRE.snow||700,heath=sn>900;let c=lerp3([0.2,0.29,0.16],[0.36,0.37,0.22],0.35*patch);
+  if(heath)c=lerp3(c,[0.42,0.33,0.3],sstep(hh,250,600)*(0.4+0.5*patch));c=lerp3(c,[0.45,0.43,0.4],sstep(hh,sn*0.55,sn*0.9)*0.7);c=lerp3(c,[0.42,0.4,0.38],sstep(sl,0.12,0.45));
+  c=lerp3(c,[0.93,0.95,0.98],sstep(hh,sn,sn+250)*(1-sstep(sl,0.5,0.9)*0.6));c=lerp3(c,[0.62,0.6,0.52],sstep(hh,6,0));return c;}
 /* terrain */
 {const{nx,nz,cell,x0,z0,h}=TER,P=new Float32Array(nx*nz*3),C=new Float32Array(nx*nz*3),U=new Float32Array(nx*nz*2);
   const mix=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
@@ -207,8 +215,9 @@ const lerp3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i,x=x0+i*cell,z=z0+j*cell,hh=h[k];P[k*3]=x;P[k*3+1]=hh;P[k*3+2]=z;U[k*2]=x/640;U[k*2+1]=z/640;
     const hx=h[j*nx+Math.min(i+1,nx-1)]-h[j*nx+Math.max(i-1,0)],hz=h[Math.min(j+1,nz-1)*nx+i]-h[Math.max(j-1,0)*nx+i],sl=Math.hypot(hx,hz)/(2*cell);
     const n=(Math.sin(i*12.9898+j*78.233)*43758.5453)%1,patch=0.5+0.5*Math.sin(x/3100+Math.sin(z/1900)*1.7)*Math.sin(z/2700+Math.sin(x/2300));
-    let c=theatre0==='israel'?isrCol(x,z,hh,patch):theatre0==='north'?mix(mix(sand,green,0.55),[0.36,0.47,0.27],sstep(hh,3,40)*(0.35+0.65*patch)*sstep(hh,1500,500)):mix(sand,green,sstep(x,40000,-6000)*sstep(hh,3,30)*(0.25+0.75*patch)*0.85);
-    if(theatre0==='israel'){c=mix(c,rock,sstep(sl,0.12,0.5)*0.8);c=mix(c,[0.93,0.94,0.96],sstep(hh,2050,2500));if(x<R.ISR.seaX)c=mix(c,beach,sstep(hh,6,0));else if(hh<-300)c=mix(c,[0.86,0.83,0.74],0.6);}
+    let c=theatre0==='nordic'?nordCol(x,z,hh,sl,patch):theatre0==='israel'?isrCol(x,z,hh,patch):theatre0==='north'?mix(mix(sand,green,0.55),[0.36,0.47,0.27],sstep(hh,3,40)*(0.35+0.65*patch)*sstep(hh,1500,500)):mix(sand,green,sstep(x,40000,-6000)*sstep(hh,3,30)*(0.25+0.75*patch)*0.85);
+    if(theatre0==='nordic'){}
+    else if(theatre0==='israel'){c=mix(c,rock,sstep(sl,0.12,0.5)*0.8);c=mix(c,[0.93,0.94,0.96],sstep(hh,2050,2500));if(x<R.ISR.seaX)c=mix(c,beach,sstep(hh,6,0));else if(hh<-300)c=mix(c,[0.86,0.83,0.74],0.6);}
     else{c=mix(c,hill,sstep(hh,160,700));c=mix(c,rock,sstep(sl,0.1,0.42));c=mix(c,pale,sstep(hh,1300,2100)*0.6);c=mix(c,beach,sstep(hh,8,0));}
     const p2=0.5+0.5*Math.sin(x/7300+Math.sin(z/5100)*2.1)*Math.sin(z/6100+Math.sin(x/4700)*1.3),cv=(h[j*nx+Math.min(i+1,nx-1)]+h[j*nx+Math.max(i-1,0)]+h[Math.min(j+1,nz-1)*nx+i]+h[Math.max(j-1,0)*nx+i])/4-hh,f=(0.93+0.1*Math.abs(n))*(0.84+0.22*p2)*(1-clamp(cv/45,-0.13,0.24));C[k*3]=c[0]*f;C[k*3+1]=c[1]*f;C[k*3+2]=c[2]*f;}
   const I=new Uint32Array((nx-1)*(nz-1)*6);let q=0;
@@ -364,7 +373,13 @@ function camoTex(a,b,c){const t=canvasTex(256,256,(x,w)=>{x.fillStyle=a;x.fillRe
     x.fillStyle='rgba(0,0,0,0.06)';for(let i=0;i<900;i++)x.fillRect(rnd()*w,rnd()*w,1+rnd()*2,1);x.strokeStyle='rgba(0,0,0,0.1)';x.lineWidth=1;for(let i=0;i<w;i+=64){x.strokeRect(i,0,64,w);}});
   t.wrapS=t.wrapT=T.RepeatWrapping;return t;}
 const CAMO={il:camoTex('#c9ad7c','#93704a','#8a9462'),gray:camoTex('#9aa3ab','#8b949c','#a6aeb5'),mig:camoTex('#8f979d','#6d7a85','#a7aeb3')};
-const roundel=canvasTex(128,128,x=>{x.fillStyle='#f4f4f0';x.beginPath();x.arc(64,64,60,0,7);x.fill();x.strokeStyle='#1f4fa3';x.lineWidth=9;
+let roundel=canvasTex(128,128,x=>{x.fillStyle='#f4f4f0';x.beginPath();x.arc(64,64,60,0,7);x.fill();x.strokeStyle='#1f4fa3';x.lineWidth=9;
+/* the world edition's markings, one per air force: rings from the outside in, or a disc with a star or crowns */
+const ROUNDELS={};function roundelOf(op){if(ROUNDELS[op])return ROUNDELS[op];const R0={usa:['#1f3a7a'],nor:['#c8102e','#ffffff','#00205b'],jpn:['#ffffff','#bc002d'],ita:['#009246','#ffffff','#ce2b37'],
+    fra:['#ce1126','#ffffff','#002395'],gbr:['#1f3a7a','#ffffff','#c8102e'],swe:['#006aa7']}[op]||['#888'];
+  return ROUNDELS[op]=canvasTex(128,128,x=>{R0.forEach((c,i)=>{x.fillStyle=c;x.beginPath();x.arc(64,64,60*(1-i/R0.length*0.95),0,7);x.fill();});
+    if(op==='usa'){x.fillStyle='#f4f4f0';x.beginPath();for(let k=0;k<10;k++){const r=k%2?19:46,a=-Math.PI/2+k*Math.PI/5;x.lineTo(64+r*Math.cos(a),64+r*Math.sin(a));}x.fill();}
+    if(op==='swe'){x.fillStyle='#fecc00';for(const[cx,cy]of[[64,40],[44,74],[84,74]]){x.beginPath();x.moveTo(cx-12,cy+8);x.lineTo(cx-12,cy-6);x.lineTo(cx-6,cy+1);x.lineTo(cx,cy-9);x.lineTo(cx+6,cy+1);x.lineTo(cx+12,cy-6);x.lineTo(cx+12,cy+8);x.fill();}}});}
   for(const s of[1,-1]){x.beginPath();for(let i=0;i<3;i++){const a=-Math.PI/2*s+i*2.0944;x[i?'lineTo':'moveTo'](64+Math.cos(a)*42,64+Math.sin(a)*42);}x.closePath();x.stroke();}});
 function buildJet(o){const G=new T.Group(),body=new T.MeshLambertMaterial({map:CAMO[o.camo]}),wing=body,tail=body,dark=lam(0x2a2c2e),steel=lam(0x4a4d50),glass=new T.MeshPhongMaterial({color:0x16242b,shininess:110,specular:0xbbccdd});
   let g=new T.ConeGeometry(0.72,3.6,16);g.rotateX(-Math.PI/2);part(g,lam(o.nose),0,0,-7.9,G);
@@ -677,7 +692,12 @@ function buildF35(){const G=new T.Group(),body=lam(0x6d747b),dk=lam(0x555b61),da
   return G;}
 function buildCruise(){const G=new T.Group(),m=lam(0x8d9296);let g=new T.CylinderGeometry(0.3,0.3,5.2,8);g.rotateX(Math.PI/2);part(g,m,0,0,0,G);g=new T.ConeGeometry(0.3,0.9,8);g.rotateX(-Math.PI/2);part(g,m,0,0,-3.05,G);
   part(new T.BoxGeometry(3.0,0.06,0.6),m,0,0.1,0.2,G);part(new T.BoxGeometry(1.2,0.05,0.4),m,0,0,2.3,G);part(new T.BoxGeometry(0.05,0.6,0.4),m,0,0.3,2.3,G);G.userData.gear=new T.Group();return G;}
-const mkPlayer=t=>t==='M346'?addMoving(buildM346HD(),'M346'):t==='F16I'?addMoving(buildF16HD(),'F16'):t==='F35I'?addMoving(buildF35HD(),'F35'):t==='F35C'?addMoving(buildF35HD({c:true}),'F35C'):t==='F15C'?addMoving(buildF15HD({camo:'gray',player:true,no:'688'}),'F15'):addMoving(buildF15HD({camo:'il',cft:true,two:true,player:true}),'F15');
+const mkPlayer=t=>R.GLOBAL?mkGlobal(t):t==='M346'?addMoving(buildM346HD(),'M346'):t==='F16I'?addMoving(buildF16HD(),'F16'):t==='F35I'?addMoving(buildF35HD(),'F35'):t==='F35C'?addMoving(buildF35HD({c:true}),'F35C'):t==='F15C'?addMoving(buildF15HD({camo:'gray',player:true,no:'688'}),'F15'):addMoving(buildF15HD({camo:'il',cft:true,two:true,player:true}),'F15');
+/* the world edition: grey jets with their own air force's markings, a one-seat F-16 and the three canard deltas */
+function mkGlobal(t){const pl=R.PLANES[t]||R.PLANES.F15I;roundel=roundelOf(pl.op);
+  if(t==='TYPHOON'||t==='RAFALE'||t==='GRIPEN')return addMoving(buildDeltaHD(t),t);
+  return t==='M346'?addMoving(buildM346HD(),'M346'):t==='F16I'?addMoving(buildF16HD({skin:'gray',single:true}),'F16'):t==='F35I'?addMoving(buildF35HD(),'F35'):t==='F35C'?addMoving(buildF35HD({c:true}),'F35C')
+    :t==='F15C'?addMoving(buildF15HD({camo:'gray',player:true,no:'02-8915'}),'F15'):addMoving(buildF15HD({camo:'gray',cft:true,two:true,player:true}),'F15');}
 const mkDrone=d=>d.type==='CM'?buildCruise():buildDrone();
 /* ground crew: a crew chief who signals with wands, and two mechanics who pull the chocks */
 function buildPerson(vest,wands){const G=new T.Group(),skin=lam(0xc9a27e),suit=lam(0x3f4a3a),ud=G.userData;
@@ -725,8 +745,8 @@ function updTrees(){const T0=TREES;if(!T0.m)return;const cx=camera.position.x,cz
   const st=90,Rr=q0==='low'?3600:5200,hs=(i,j,k)=>{const v=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return v-Math.floor(v);};let n=0;const d=T0.d,c=T0.c;
   for(let j=Math.floor((cz-Rr)/st);j<=Math.ceil((cz+Rr)/st)&&n<T0.n;j++)for(let i=Math.floor((cx-Rr)/st);i<=Math.ceil((cx+Rr)/st)&&n<T0.n;i++){
     const x=(i+hs(i,j,1))*st,z=(j+hs(i,j,2))*st;if((x-cx)**2+(z-cz)**2>Rr*Rr)continue;
-    const forest=0.5+0.5*Math.sin(x/1700+Math.sin(z/1300)*2.2)*Math.sin(z/2100+Math.sin(x/1500)*1.7);const fz=sstep(forest,0.52,0.78);let p=theatre0==='north'?0.04+fz*0.95:theatre0==='far'?0.03+fz*0.7:theatre0==='israel'?0.03+fz*0.85:0.02+fz*0.15;
-    if(hs(i,j,3)>p)continue;const y=terrainH(x,z);if(y<2||R.isWater(x,z)||(Math.abs(z)<400&&Math.abs(x)<1600)||Math.hypot(x+150,z-380)<900||(theatre0==='north'&&y>1500))continue;
+    const forest=0.5+0.5*Math.sin(x/1700+Math.sin(z/1300)*2.2)*Math.sin(z/2100+Math.sin(x/1500)*1.7);const fz=sstep(forest,0.52,0.78);let p=theatre0==='nordic'?0.12+fz*0.85:theatre0==='north'?0.04+fz*0.95:theatre0==='far'?0.03+fz*0.7:theatre0==='israel'?0.03+fz*0.85:0.02+fz*0.15;
+    if(hs(i,j,3)>p)continue;const y=terrainH(x,z);if(y<2||R.isWater(x,z)||(Math.abs(z)<400&&Math.abs(x)<1600)||Math.hypot(x+150,z-380)<900||(theatre0==='north'&&y>1500)||(theatre0==='nordic'&&y>(R.THEATRE.snow||700)*0.8))continue;
     if(theatre0==='israel'){const q=isrCol(x,z,y,0.5);if(q[1]<q[0]*0.8&&hs(i,j,4)>0.15)continue;}
     const desert=theatre0==='south'||theatre0==='israel'&&y<0,h=desert?2.5+hs(i,j,5)*2:8+hs(i,j,5)*9;d.position.set(x,y+h*0.5,z);d.scale.set(h*(desert?0.9:0.5),h*(desert?0.32:0.62),h*(desert?0.9:0.5));d.rotation.set(0,hs(i,j,6)*7,0);d.updateMatrix();T0.m.setMatrixAt(n,d.matrix);
     const g=hs(i,j,7)*0.06;c.setRGB(desert?0.4:0.13+g,desert?0.4:0.2+g,desert?0.26:0.09+g*0.5);T0.m.setColorAt(n,c);n++;}
@@ -1064,7 +1084,7 @@ function doVoice(c){const p=W.player;
   else act(c);}
 function listen(){if(!voice.ok||voice.busy||state!=='fly'||opts.voice==='off')return;voice.busy=true;$('micBtn').dataset.on='1';
   if(window.HFNative&&window.HFNative.listen){try{window.HFNative.listen();}catch(e){voice.busy=false;$('micBtn').dataset.on='';}return;}
-  const r=new SRec();r.lang='he-IL';r.interimResults=false;r.maxAlternatives=3;
+  const r=new SRec();r.lang=R.GLOBAL?'en-US':'he-IL';r.interimResults=false;r.maxAlternatives=3;
   r.onresult=e=>{const res=e.results[e.results.length-1];heard([...res].map(a=>a.transcript));};
   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){toast('אין הרשאה למיקרופון. אפשר לאשר בהגדרות הדפדפן.');opts.voice='off';applyOpts();}};
   r.onend=()=>{voice.busy=false;voice.rec=null;$('micBtn').dataset.on='';if(opts.voice==='always'&&state==='fly')setTimeout(listen,250);};
@@ -1077,8 +1097,8 @@ const radioQ=[];let radioT=0;
 const NAT=window.HFNative||null;
 const Voice={v:null,busy:false,t:0,api:!!NAT||typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined'};
 window.__hfSpoke=()=>{if(Voice.busy){Voice.busy=false;squelch();}};
-function pickVoice(){let vs=[];try{if(NAT){if(NAT.hasVoice())vs=[{name:'Android',lang:'he-IL'}];}else if(Voice.api)vs=speechSynthesis.getVoices();}catch(e){}
-  Voice.v=vs.find(v=>/^(he|iw)/i.test(v.lang))||null;
+function pickVoice(){let vs=[];try{if(NAT){if(NAT.hasVoice())vs=[{name:'Android',lang:R.GLOBAL?'en-US':'he-IL'}];}else if(Voice.api)vs=speechSynthesis.getVoices();}catch(e){}
+  Voice.v=(R.GLOBAL?vs.find(v=>/^en-(US|GB)/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang)):vs.find(v=>/^(he|iw)/i.test(v.lang)))||null;
   $('voiceState').textContent=!Voice.api?'הדפדפן הזה לא תומך בהקראה.':Voice.v?'נמצא קול עברי: '+Voice.v.name:'לא נמצא קול עברי במכשיר הזה. הדיווחים יוצגו בכתב.';}
 if(NAT){pickVoice();setTimeout(pickVoice,2500);}else if(Voice.api){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice);}catch(e){}}else pickVoice();
 function squelch(){const ac=Snd.ac;if(!ac||muted)return;const b=ac.createBufferSource();b.buffer=Snd.noise;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=2600;const g=ac.createGain();g.gain.value=0.12;b.connect(f);f.connect(g);g.connect(Snd.master);b.start();b.stop(ac.currentTime+0.07);}
@@ -1420,7 +1440,7 @@ function openBrief(n=camp.n){camp.n=n;const c=readCamp(n),st=CL(n)[c.i];let pl=R
   opts.mission=st.id;if(st.foe)opts.foe=st.foe;applyOpts();
   $('bStage').textContent=`${n===2?'מערכה מעבר לים':n===3?'קבוצת הנושאת':'מערכה'} · שלב ${c.i+1} מתוך ${CL(n).length}`;$('bTitle').textContent=st.t;$('bText').textContent=st.b(c);$('bGoals').innerHTML=st.g.map(x=>`<li>${x}</li>`).join('');
   $('bFleet').hidden=n!==2;$('bFleet').textContent=n===2?fleetLine(c)+(c.rep&&c.jets-c.rep<=0?' · אין מטוס אחר: טסים במטוס הפגוע.':''):'';
-  $('bPlane').textContent=pl.name+' · '+{south:'זירת הדרום',north:'זירת הצפון',far:'הזירה הרחוקה',israel:'מפת ישראל'}[opts.theatre];const air=st.id==='duel'||st.id==='escort';$('bCold').hidden=air||!!pl.carrier;$('bGo').textContent=air?'לאוויר':pl.carrier?'שיגור מהנושאת':'המראה מהמסלול';
+  $('bPlane').textContent=pl.name+' · '+(R.GLOBAL?R.globalHome(opts.plane).place:{south:'זירת הדרום',north:'זירת הצפון',far:'הזירה הרחוקה',israel:'מפת ישראל'}[opts.theatre]);const air=st.id==='duel'||st.id==='escort';$('bCold').hidden=air||!!pl.carrier;$('bGo').textContent=air?'לאוויר':pl.carrier?'שיגור מהנושאת':'המראה מהמסלול';
   show('brief',true);
   requestAnimationFrame(()=>{const cv=$('bMap'),r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);cv.width=r.width*d;cv.height=r.height*d;
     const BW=new R.World(Object.assign({start:'air',plane:opts.plane,mission:st.id,foe:st.foe},(camp.on=true,campOpts()))),sW=W,sc=ctx,sv=vw,sh=vh,su=u;camp.on=false;
@@ -1482,7 +1502,7 @@ function judge(){newAch.length=0;const s=W.stats,o=W.over,p=W.player,L=readLog()
 // (signed in at pass.hania360.com; the cookie is shared across hania360.com).
 const HP_MISSIONS=['train','strike','intercept','duel','csar','convoy','sead','escort','recon','tanker','stealth','naval','cas','low'];
 function hpCsrf(){const c=document.cookie.split(';').map(x=>x.trim()).find(x=>x.startsWith('hp_csrf='));return c?c.slice(8):'';}
-function hpAward(){const el=$('dPts');if(!el)return;el.hidden=true;el.textContent='';
+function hpAward(){const el=$('dPts');if(!el)return;el.hidden=true;el.textContent='';if(R.GLOBAL)return;
   if(!/(^|\.)hania360\.com$/.test(location.hostname)||!W.over.win||!HP_MISSIONS.includes(W.missionId))return;
   const csrf=hpCsrf();
   if(!csrf){el.innerHTML='כל משימה ראשונה שמנצחים שווה 10 נקודות Hania. <a href="https://pass.hania360.com/?return='+encodeURIComponent(location.href)+'">כניסה ל־Hania360</a>';el.hidden=false;return;}
@@ -2207,6 +2227,11 @@ const STN={F15I:[['WTL','קצה כנף שמאל',36,128,['aa','py','amr','none']
   F35C:[['BL','תא חימוש שמאל',138,110,['mix','amr2','ag2']],['BR','תא חימוש ימין',182,110,['mix','amr2','ag2']]],
   F15C:[['WL','כנף שמאל',80,120,['py2','py2t','none']],['FUS','גוף',160,96,['amr4','amr2','none']],['CL','מרכז',160,136,['none','tank']],['WR','כנף ימין',240,120,['py2','py2t','none']]],
   M346:[['TL','קצה כנף שמאל',44,130,['py','none']],['TR','קצה כנף ימין',276,130,['py','none']]]};
+/* the canard deltas of the world edition: tips, wings, the belly of the twin-engine pair and a centre tank */
+STN.RAFALE=STN.TYPHOON=[['TL','קצה כנף שמאל',40,132,['py','none']],['OL','כנף חיצונית שמאל',76,124,['amr','py','none']],['IL','כנף פנימית שמאל',118,112,['ag','tank','none']],['FL','גוף',146,100,['amr','none']],
+  ['CL','מרכז',160,132,['none','tank']],['FR','גוף',174,100,['amr','none']],['IR','כנף פנימית ימין',202,112,['ag','tank','none']],['OR','כנף חיצונית ימין',244,124,['amr','py','none']],['TR','קצה כנף ימין',280,132,['py','none']]];
+STN.GRIPEN=[['TL','קצה כנף שמאל',44,132,['py','none']],['OL','כנף חיצונית שמאל',80,124,['amr','py','none']],['IL','כנף פנימית שמאל',120,112,['ag','tank','none']],['CL','מרכז',160,132,['none','tank']],
+  ['IR','כנף פנימית ימין',200,112,['ag','tank','none']],['OR','כנף חיצונית ימין',240,124,['amr','py','none']],['TR','קצה כנף ימין',276,132,['py','none']]];
 function agPer(pl,m){if(m==='sead'||m==='naval')return 1;const b=opts.bomb;if(pl.internal)return b==='jdam'?1:4;return b==='lgb'?2:b==='sdb'?4:1;}
 function readLoad(){try{return JSON.parse(localStorage.getItem('haniaflight-load')||'{}');}catch(e){return{};}}
 function loadSel(type){const L=readLoad()[type]||{};return(STN[type]||[]).map(s=>L[s[0]]&&s[4].includes(L[s[0]])?L[s[0]]:s[4][0]);}
@@ -2245,7 +2270,8 @@ const ICO={fly:'<path d="M2 14l20-6-6 12-3-5z"/><path d="M13 15l-3 4"/>',camp:'<
   flag:'<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>',team:'<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20c1-3 3-5 6-5s5 2 6 5M12 20c1-3 2-5 4-5 3 0 5 2 6 5"/>'};
 const svgI=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||''}</svg>`;
 const MMETA={flyover:['flag','מטס מעל הקהל · חדש'],strike:['tgt','תקיפה בעומק'],intercept:['shield','יירוט'],sead:['radar','השמדת נ"מ'],convoy:['road','ציד שיירות'],escort:['wing','ליווי מבנה'],csar:['cross','הגנה על חילוץ'],cas:['helmet','סיוע לכוחות'],low:['low','מתחת למכ"ם'],recon:['cam','מעבר צילום'],stealth:['ghost','ציד כטב"ם'],naval:['ship','תקיפת ספינות'],duel:['duel','אחד על אחד'],tanker:['fuel','מתדלק באוויר'],train:['book','שיעורים']};
-const PMETA={F15I:['רעם','תקיפה ועליונות'],F16I:['סופה','רב־משימתי'],F35I:['אדיר','חמקן'],F35C:['ברק','מנושאת'],F15C:['בז','עליונות אווירית'],M346:['לביא','הדרכה']};
+const PMETA=R.GLOBAL?{F15I:['USA','strike'],F16I:['USA','multirole'],F35I:['Norway','stealth'],F35C:['US Navy','carrier'],F15C:['Japan','air superiority'],M346:['Italy','trainer'],RAFALE:['France','multirole'],TYPHOON:['UK','multirole'],GRIPEN:['Sweden','light fighter']}
+  :{F15I:['רעם','תקיפה ועליונות'],F16I:['סופה','רב־משימתי'],F35I:['אדיר','חמקן'],F35C:['ברק','מנושאת'],F15C:['בז','עליונות אווירית'],M346:['לביא','הדרכה']};
 const THN={south:'דרום',north:'צפון',far:'רחוק',israel:'ישראל'};
 function menuDeco(){if(menuDeco.done)return;menuDeco.done=true;
   for(const b of document.querySelectorAll('#tabs button'))b.innerHTML=svgI(b.dataset.tab)+`<span>${b.textContent}</span>`;
@@ -2254,12 +2280,12 @@ function menuDeco(){if(menuDeco.done)return;menuDeco.done=true;
   for(const b of ms.querySelectorAll('button')){const m=MMETA[b.dataset.val]||['tgt',''];b.innerHTML=svgI(m[0])+`<span><b>${b.textContent}</b><small>${m[1]}</small></span>`;}
   const ps=$('pF15').parentNode;ps.classList.add('cards','planes');rowH(ps,'מטוס','');
   for(const b of ps.querySelectorAll('button')){const v=b.dataset.val,m=PMETA[v]||['',''],nm=b.textContent.split(' ')[0];b.innerHTML=`<img src="img/planes/${v}.webp" alt="" loading="lazy" onerror="this.remove()"><span><b dir="ltr">${nm}</b><small>${m[0]} · ${m[1]}</small></span>`;}
-  const th=document.querySelector('[data-opt="theatre"]');if(th){th.parentNode.classList.add('chips');rowH(th.parentNode,'זירה','');}
+  const th=document.querySelector('[data-opt="theatre"]');if(th){th.parentNode.classList.add('chips');rowH(th.parentNode,'זירה','');if(R.GLOBAL){th.parentNode.hidden=true;th.parentNode.previousElementSibling.hidden=true;}}
   $('mpBtn').innerHTML=svgI('team')+'<span>משחק עם חברים</span>';}
 function goDeco(){const air=$('startAir').classList.contains('go'),g=air?$('startAir'):$('startRwy');
   for(const b of[$('startAir'),$('startRwy')])if(b!==g&&b.querySelector('b'))b.textContent=b.dataset.lbl||b.textContent;
   const lbl=g.querySelector('b')?g.dataset.lbl:g.textContent;g.dataset.lbl=lbl;const pl=R.PLANES[opts.plane],pm=PMETA[opts.plane]||[''];
-  g.innerHTML=`<b>טוס עכשיו</b><small>${[MNAME[opts.mission],pm[0]||pl.name,THN[opts.theatre],lbl==='המראה מהמסלול'?'':lbl].filter(Boolean).join(' · ')}</small>`;
+  g.innerHTML=`<b>טוס עכשיו</b><small>${[MNAME[opts.mission],R.GLOBAL?pl.name:pm[0]||pl.name,R.GLOBAL?R.globalHome(opts.plane).place:THN[opts.theatre],lbl==='המראה מהמסלול'?'':lbl].filter(Boolean).join(' · ')}</small>`;
   const ld=[...document.querySelectorAll('#loadout dd')].slice(0,2).map(d=>d.textContent.replace(/\s+/g,' ').trim());
   $('heroRd').innerHTML=[pl.name.split(' ')[0],(pl.unit||'').split('·')[0].trim()].filter(Boolean).map(x=>`<div>${x}</div>`).join('');
   $('heroRd2').innerHTML=ld.map(x=>`<div>${x}</div>`).join('');}
@@ -2274,7 +2300,8 @@ showCamp();showDaily();showAch();showRecs();{const B=readBest(),k=opts.mission+(
   try{menuDeco();goDeco();}catch(e){console.warn('menuDeco',e);}
   try{localStorage.setItem('haniaflight-opts',JSON.stringify(opts));}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-opt]');if(b&&MP.live)setTimeout(()=>{mpg.sendRoom();MP.send({t:'me',plane:opts.plane,call:readPilot().call||'',team:mpg.myTeam()},true);mpUi.room();},0);});
-for(const b of document.querySelectorAll('[data-opt]'))b.onclick=()=>{const prevBase=opts.isrBase;opts[b.dataset.opt]=b.dataset.val;if(b.dataset.opt==='q')try{localStorage.setItem('haniaflight-qset','1');}catch(e){}if(b.dataset.opt==='theatre'&&b.dataset.val!==theatre0||b.dataset.opt==='isrBase'&&theatre0==='israel'&&b.dataset.val!==prevBase){try{localStorage.setItem('haniaflight-opts',JSON.stringify(opts));}catch(e){}$('loadText')&&($('loading').hidden=false,$('loadText').textContent='טוען את הזירה…');location.reload();return;}if(b.dataset.opt==='tilt'&&b.dataset.val==='on')tiltOn(true);applyOpts();};if(opts.tilt==='on')tiltOn(false);
+for(const b of document.querySelectorAll('[data-opt]'))b.onclick=()=>{const prevBase=opts.isrBase;opts[b.dataset.opt]=b.dataset.val;if(b.dataset.opt==='q')try{localStorage.setItem('haniaflight-qset','1');}catch(e){}if(R.GLOBAL&&b.dataset.opt==='plane'&&R.globalHome(b.dataset.val).base!==R.THEATRE.base){opts.theatre=R.globalHome(b.dataset.val).th;try{localStorage.setItem('haniaflight-opts',JSON.stringify(opts));}catch(e){}$('loadText')&&($('loading').hidden=false,$('loadText').textContent='טוען את הזירה…');location.reload();return;}
+  if(b.dataset.opt==='theatre'&&b.dataset.val!==theatre0||b.dataset.opt==='isrBase'&&theatre0==='israel'&&b.dataset.val!==prevBase){try{localStorage.setItem('haniaflight-opts',JSON.stringify(opts));}catch(e){}$('loadText')&&($('loading').hidden=false,$('loadText').textContent='טוען את הזירה…');location.reload();return;}if(b.dataset.opt==='tilt'&&b.dataset.val==='on')tiltOn(true);applyOpts();};if(opts.tilt==='on')tiltOn(false);
 /* Android back button, called by the app shell: pause a flight, resume from pause, otherwise let the app close */
 window.__hfBack=()=>{if(state==='fly'){pause();return true;}if(state==='pause'){resume();return true;}if(state==='debrief'){toMenu();return true;}return false;};
 /* on Android the native app opens faster than a browser-installed one, so offer that instead */

@@ -1034,7 +1034,7 @@ details[open] summary{margin-bottom:10px}
       </div>
       <p class="note">שלט משחק: מוט שמאלי להיגוי, מוט ימני למבט, RT ו־LT למצערת, RB הדק, A פיקל, B נורים, X נעילה, Y חימוש הבא, LB מעצור. בצלב: למעלה כן נסע, למטה מדפים, ימינה מאסטר ארם, שמאלה מבט. לחיצה על המוט השמאלי: וו בלימה, על הימני: מבט למטרה. Start מתחיל טיסה מהתפריט. באפליקציית האנדרואיד השלט עובד דרך האפליקציה עצמה.</p>
     </details>
-    <p class="note">גרסה 4.0 (2a1c5d4, נטען ב־<span id="loadMs">…</span> שניות). מודל הטיסה פיזיקלי, המערכות מפושטות, והמפה דחוסה כדי שמשימה תימשך כ־20 דקות. <a href="https://flight.hania360.com/privacy.html" target="_blank" rel="noopener">מדיניות פרטיות</a></p>
+    <p class="note">גרסה 4.0 (8b1a626, נטען ב־<span id="loadMs">…</span> שניות). מודל הטיסה פיזיקלי, המערכות מפושטות, והמפה דחוסה כדי שמשימה תימשך כ־20 דקות. <a href="https://flight.hania360.com/privacy.html" target="_blank" rel="noopener">מדיניות פרטיות</a></p>
     </div>
     <div id="dock">
     <div id="update" role="status" aria-live="polite" hidden>
@@ -1207,6 +1207,9 @@ function turbAt(pos,storm){let k=0;for(const c of CLOUDS){if(c.storm&&!storm)con
 const RWY={x1:-1350,x2:1350,half:30},PARK={x:-320,z:474};   /* inside a hardened shelter on the apron, facing north */
 /* two theatres share the code: the southern desert and a greener, steeper north with the target much closer */
 const THEATRE={id:'south',base:'חצרים',cap:[40000,0],ipOff:[-64000,-5000],migOff:[32000,9000],duelX:66000};
+/* the world edition (English, for game portals): other air forces' jets, each flown from a home that fits who flies it.
+   The page sets HF_GLOBAL before this file runs; the Hebrew site never does. */
+const GLOBAL=typeof HF_GLOBAL!=='undefined'&&!!HF_GLOBAL;
 /* the real map of Israel: SRTM heights (data/israel-dem.bin, built by tools/terrain/make_israel.py) on a 700 m grid,
    X east and Z south of Ramat David. The sea is west of 35.3E; east of it, ground below sea level is the Jordan rift. */
 const ISR={lat0:32.6653,lon0:35.1797,cell:700,nx:336,nz:665,dem:null};ISR.kx=111320*Math.cos(ISR.lat0*D2R);ISR.kz=110574;ISR.x0=(34.15-ISR.lon0)*ISR.kx;ISR.z0=-(33.65-ISR.lat0)*ISR.kz;ISR.seaX=(35.3-ISR.lon0)*ISR.kx;
@@ -1214,7 +1217,9 @@ ISR.bx=0;ISR.bz=0;ISR.seaX0=ISR.seaX;
 /* the map is centred on the home base chosen for the sortie: game X/Z are metres east/south of it */
 ISR.xy=(lat,lon)=>({x:(lon-ISR.lon0)*ISR.kx-ISR.bx,z:-(lat-ISR.lat0)*ISR.kz-ISR.bz});
 /* latitude and longitude of a point: real on the Israel map; on the other maps measured from the home base's real position */
-const LLO={south:[31.2333,34.6622],north:[32.6653,35.1797],far:[31.2083,35.0122]};
+const LLO={south:[31.2333,34.6622],north:[32.6653,35.1797],far:[31.2083,35.0122],nordic:[65.5436,22.1220]};
+/* the home base's name and real position, and the snow line where the map has one (the world edition names its own homes) */
+function setBase(name,lat,lon,snow){THEATRE.base=name;LLO[THEATRE.id]=[lat,lon];if(snow!=null)THEATRE.snow=snow;}
 function llOf(x,z){if(THEATRE.id==='israel')return ISR.ll(x,z);const o=LLO[THEATRE.id]||LLO.south,kx=111320*Math.cos(o[0]*D2R);return{lat:o[0]-z/110574,lon:o[1]+x/kx};}
 ISR.ll=(x,z)=>({lat:ISR.lat0-(z+ISR.bz)/ISR.kz,lon:ISR.lon0+(x+ISR.bx)/ISR.kx});
 /* the Air Force bases, with the rough heading of their main runway (the home base always uses the game's east-west runway) */
@@ -1233,6 +1238,9 @@ function setTheatre(id,dem,baseId){if(TER.h)return;
     const F=ISR.xy(clamp(B[2],31.7,32.9),34.4);ISR.fleet={x:Math.round(F.x),z:Math.round(F.z)};
     Object.assign(SITES.tgt,{x:Math.round(T.x),z:Math.round(T.z)});Object.assign(SITES.sam,{x:Math.round(S.x),z:Math.round(S.z)});
     for(const[n,s1,s2,w1,w2,h]of[['כנרת',32.70,32.91,35.51,35.66,-212],['ים המלח',31.33,31.79,35.37,35.61,-416]]){const a=ISR.xy(s2,w1),b=ISR.xy(s1,w2);LAKES.push({n,x1:a.x,z1:a.z,x2:b.x,z2:b.z,h});}return;}
+  /* the north of Europe: forest, lakes left by the ice and snow on the high ground, with the sea to the west */
+  if(id==='nordic'){Object.assign(THEATRE,{id:'nordic',base:'Kallax',cap:[38000,-6000],ipOff:[-52000,6000],migOff:[26000,-12000],duelX:62000,snow:700});
+    Object.assign(SITES.tgt,{x:112000,z:-14000});Object.assign(SITES.sam,{x:99000,z:-6000});return;}
   /* the far theatre: a long leg over open sea to a distant coast, out of reach without the tanker */
   if(id==='far'){Object.assign(THEATRE,{id:'far',base:'נבטים',cap:[70000,0],ipOff:[-52000,6000],migOff:[18000,10000],duelX:66000,tanker:[92000,-9000]});
     Object.assign(SITES.tgt,{x:212000,z:-8000});Object.assign(SITES.sam,{x:198000,z:4000});return;}
@@ -1250,6 +1258,11 @@ function rawH(x,z){
   if(THEATRE.id==='far'){const c1=14000+3500*(fbm(z/26000+4.3,2.5)*2-1),c2=168000+7000*(fbm(z/22000+1.3,7.5)*2-1),n=fbm(x/21000+13.1,z/21000+47.7),r=1-Math.abs(2*fbm(x/9000+61.3,z/9000+5.9)-1);
     if(x<(c1+c2)/2){const h=40+70*n+22*(fbm(x/2500,z/2500)-0.5);return lerp(h,-40,sstep(x-c1,-4000,500));}
     const e=sstep(x,c2+2000,c2+40000);let h=35+110*n+e*(300+1500*n*n*(0.4+r));h+=30*(fbm(x/2400+3,z/2400)-0.5)*(1+e*3);return lerp(-40,h,sstep(x-c2,-500,4500));}
+  if(THEATRE.id==='nordic'){const coast=-15000+6000*(fbm(z/18000+6.1,3.3)*2-1),d=x-coast,n=fbm(x/17000+21.1,z/17000+3.7),r=1-Math.abs(2*fbm(x/7000+41.3,z/7000+15.9)-1),e=sstep(x,25000,85000);
+    let h=25+140*n+e*(200+1400*n*n*(0.45+r));const rr=1-Math.abs(2*fbm(x/3800+4.4,z/3800+29.1)-1);h+=e*560*rr*rr*(0.3+n);h+=26*(fbm(x/2200+5,z/2200)-0.5)*(1+e*3);
+    /* lakes in the hollows, kept away from the airfield and the targets */
+    let ns=1;for(const k of['base','tgt','sam']){const s=SITES[k];ns=Math.min(ns,sstep(Math.hypot(x-s.x,z-s.z),3500,8000));}
+    h-=sstep(fbm(x/6500+71.3,z/6500+33.9),0.45,0.32)*(h+30)*ns*(1-e*0.7);return lerp(-40,h,sstep(d,-500,4500));}
   if(THEATRE.id==='north'){const coast=-11000+5200*(fbm(z/26000+8.3,1.5)*2-1),d=x-coast,n=fbm(x/19000+53.1,z/19000+17.7),r=1-Math.abs(2*fbm(x/8000+31.3,z/8000+25.9)-1),e=sstep(x,7000,52000),v=sstep(Math.abs(z+10000-x*0.2),2500,14000);
     let h=30+130*n+e*(250+1900*n*n*(0.45+r))*(0.25+0.75*v);const rr=1-Math.abs(2*fbm(x/4300+14.4,z/4300+39.1)-1);h+=e*700*rr*rr*(0.3+n)*(0.3+0.7*v);h+=36*(fbm(x/2300+9,z/2300)-0.5)*(1+e*3);
     return lerp(-40,h,sstep(d,-500,4500));}
@@ -1289,6 +1302,10 @@ const TYPES={
   M346:{name:'M-346',S:23.5,mEmpty:4800,fuelMax:1800,Tmil:56e3,Tab:56e3,CLa:4.3,aStall:30*D2R,CD0:0.021,K:0.12,nMax:8,gearH:1.7,pMax:3.6,rcs:3,hp:60,noAB:true,trainer:true},
   /* the carrier Lightning: a bigger wing for slow approaches, a stronger gear and a hook */
   F35C:{name:'F-35C',S:62.1,mEmpty:15800,fuelMax:8900,Tmil:125e3,Tab:191e3,CLa:3.9,aStall:32*D2R,CD0:0.0225,K:0.11,nMax:7.5,gearH:2.0,pMax:4.0,rcs:0.01,hp:90,engines:1,carrier:true},
+  /* the European canard deltas of the world edition */
+  RAFALE:{name:'Rafale',S:45.7,mEmpty:10300,fuelMax:4700,Tmil:100e3,Tab:150e3,CLa:3.5,aStall:30*D2R,CD0:0.022,K:0.12,nMax:9,gearH:2.0,pMax:4.6,rcs:2,hp:85},
+  TYPHOON:{name:'Typhoon',S:51.2,mEmpty:11000,fuelMax:5000,Tmil:120e3,Tab:180e3,CLa:3.6,aStall:30*D2R,CD0:0.021,K:0.115,nMax:9,gearH:2.0,pMax:4.6,rcs:2,hp:85},
+  GRIPEN:{name:'Gripen',S:30,mEmpty:6800,fuelMax:2400,Tmil:54e3,Tab:80.5e3,CLa:3.8,aStall:28*D2R,CD0:0.022,K:0.12,nMax:9,gearH:1.8,pMax:5.0,rcs:2,hp:70,engines:1},
   MIG29:{name:'MiG-29',S:38,mEmpty:11600,fuelMax:3400,Tmil:100e3,Tab:162e3,CLa:3.5,aStall:28*D2R,CD0:0.023,K:0.14,nMax:8.5,gearH:1.9,pMax:4.2,rcs:5,hp:60}};
 function clCurve(a,t){const s=a<0?-0.75:1,x=Math.abs(a),as=t.aStall,a1=as*0.75;let cl;
   if(x<=a1)cl=t.CLa*x;
@@ -1421,8 +1438,16 @@ const MSL={
   AIM120:{name:'AIM-120C',mass:157,burn:8,dv:1050,kd:6.5e-5,gmax:32,N:4,seeker:'arh',active:16000,gimbal:65*D2R,life:95,lethal:9,cl:9e-4},
   PYTHON5:{name:'PYTHON-5',mass:105,burn:4.5,dv:720,kd:1.3e-4,gmax:50,N:4.5,seeker:'ir',gimbal:90*D2R,life:40,lethal:8,cl:1.4e-3},
   DERBY:{name:'DERBY',mass:118,burn:7,dv:980,kd:6.5e-5,gmax:35,N:4,seeker:'arh',active:15000,gimbal:65*D2R,life:85,lethal:9,cl:9e-4},
+  AAM4:{name:'AAM-4',mass:222,burn:8,dv:1050,kd:6.5e-5,gmax:32,N:4,seeker:'arh',active:17000,gimbal:65*D2R,life:100,lethal:9,cl:9e-4},
+  AAM5:{name:'AAM-5',mass:95,burn:4.5,dv:720,kd:1.3e-4,gmax:50,N:4.5,seeker:'ir',gimbal:90*D2R,life:40,lethal:8,cl:1.4e-3},
   AIM120D:{name:'AIM-120D',mass:162,burn:9,dv:1130,kd:6.2e-5,gmax:32,N:4,seeker:'arh',active:19000,gimbal:65*D2R,life:110,lethal:9,cl:9e-4},
   PYTHON4:{name:'PYTHON-4',mass:105,burn:4.2,dv:680,kd:1.35e-4,gmax:45,N:4.5,seeker:'ir',gimbal:65*D2R,life:35,lethal:8,cl:1.3e-3},
+  /* the world edition's own missiles */
+  METEOR:{name:'METEOR',mass:190,burn:14,dv:1150,kd:5.6e-5,gmax:32,N:4,seeker:'arh',active:20000,gimbal:65*D2R,life:130,lethal:9,cl:9e-4},
+  AIM9X:{name:'AIM-9X',mass:85,burn:4.5,dv:720,kd:1.3e-4,gmax:50,N:4.5,seeker:'ir',gimbal:90*D2R,life:40,lethal:8,cl:1.4e-3},
+  IRIST:{name:'IRIS-T',mass:87,burn:4.5,dv:730,kd:1.3e-4,gmax:50,N:4.5,seeker:'ir',gimbal:90*D2R,life:40,lethal:8,cl:1.4e-3},
+  ASRAAM:{name:'ASRAAM',mass:88,burn:4.8,dv:760,kd:1.25e-4,gmax:50,N:4.5,seeker:'ir',gimbal:90*D2R,life:42,lethal:8,cl:1.4e-3},
+  MICAIR:{name:'MICA IR',mass:112,burn:5,dv:760,kd:1.2e-4,gmax:50,N:4.5,seeker:'ir',gimbal:90*D2R,life:45,lethal:8,cl:1.4e-3},
   TRN:{name:'TRAINING',mass:157,burn:8,dv:900,kd:6.5e-5,gmax:22,N:3.5,seeker:'arh',active:99999,gimbal:60*D2R,life:80,lethal:9,cl:9e-4},
   R27:{name:'R-27R',mass:253,burn:7,dv:900,kd:8e-5,gmax:22,N:4,seeker:'sarh',gimbal:55*D2R,life:70,lethal:10,cl:8e-4},
   R73:{name:'R-73',mass:105,burn:4,dv:650,kd:1.5e-4,gmax:40,N:4,seeker:'ir',gimbal:75*D2R,life:30,lethal:7,cl:1.2e-3},
@@ -1787,6 +1812,26 @@ const PLANES={
   F35C:{type:'F35C',name:'F-35C ברק (נושאת)',unit:'קבוצת הנושאת · טייסת ברק',call:'ברק',aim120:2,python:0,spice:8,gun:180,internal:true,mrm:'AIM120D',bomb:{name:'GBU-39',mass:130,soft:20,hard:6},fuelRwy:8600,fuelAir:8200,base:0,tankKg:0,maxTanks:0,mtow:31700,eye:[0,1.05,-3.9],chase:[7,29],carrier:true},
   M346:{type:'M346',name:'M-346 לביא',unit:'טייסת 102 · הנמר המעופף',call:'נמר',aim120:0,python:2,spice:0,gun:200,trainer:true,bomb:{name:'',mass:0,soft:0,hard:0},fuelRwy:1750,fuelAir:1650,base:0,tankKg:0,maxTanks:0,mtow:9600,eye:[0,1.0,-3.2],chase:[5.5,22]},
   F15C:{type:'F15C',name:'F-15 בז',unit:'טייסת 133 · אבירי הזנב הכפול',call:'בז',aim120:4,python:4,spice:0,gun:940,mrm:'DERBY',srm:'PYTHON4',bomb:{name:'SPICE',mass:0,soft:0,hard:0},fuelRwy:6000,fuelAir:5800,base:150,tankKg:1850,maxTanks:3,mtow:30800,eye:[0,1.15,-4.6],chase:[8,34]}};
+/* The world edition: who flies each jet, where from, and what it carries. th is the map the jet flies over (built when the page
+   loads), home its base with the real position and the snow line, op the air force for the markings. The three canard deltas
+   are flown only here. */
+const GLOBAL_PLANES={
+  F15I:{name:'F-15E Strike Eagle',unit:'U.S. Air Force · Nellis, Nevada',call:'Rocket',op:'usa',th:'south',place:'Nevada desert, USA',home:['Nellis',36.2362,-115.0343],srm:'AIM9X',bombName:'GBU-15'},
+  F16I:{name:'F-16C Fighting Falcon',unit:'U.S. Air Force · Nellis, Nevada',call:'Viper',op:'usa',th:'south',place:'Nevada desert, USA',home:['Nellis',36.2362,-115.0343],srm:'AIM9X',bombName:'AGM-154 JSOW',single:true},
+  F35I:{name:'F-35A Lightning II',unit:'Royal Norwegian Air Force · 332 Squadron',call:'Viking',op:'nor',th:'nordic',place:'Trondheim fjord, Norway',home:['Orland',63.6989,9.6040,600]},
+  F35C:{name:'F-35C Lightning II',unit:'U.S. Navy · Strike Fighter Squadron 147',call:'Argo',op:'usa',th:'far',place:'Pacific Ocean',home:['Lemoore',36.3331,-119.9521]},
+  F15C:{name:'F-15J Eagle',unit:'Japan Air Self-Defense Force · Naha',call:'Eagle',op:'jpn',th:'far',place:'Okinawa, Japan',home:['Naha',26.1958,127.6459],mrm:'AAM4',srm:'AAM5'},
+  M346:{name:'M-346 Master',unit:'Italian Air Force · 61st Wing, Lecce',call:'Master',op:'ita',th:'north',place:'Apulia coast, Italy',home:['Lecce',40.2391,18.1333],srm:'AIM9X'},
+  RAFALE:{type:'RAFALE',name:'Rafale C',unit:'French Air and Space Force · Solenzara',call:'Cobra',op:'fra',th:'north',place:'Corsica, France',home:['Solenzara',41.9244,9.4060],aim120:4,python:2,spice:4,mrm:'METEOR',srm:'MICAIR',bomb:{name:'AASM HAMMER',mass:340,soft:40,hard:10},fuelRwy:4600,fuelAir:4400,base:220,tankKg:1700,maxTanks:3,mtow:24500,eye:[0,1.0,-4.1],chase:[7,29]},
+  TYPHOON:{type:'TYPHOON',name:'Typhoon FGR4',unit:'Royal Air Force · Lossiemouth',call:'Talon',op:'gbr',th:'nordic',place:'Scottish Highlands, UK',home:['Lossiemouth',57.7052,-3.3392,1050],aim120:4,python:2,spice:4,mrm:'METEOR',srm:'ASRAAM',bomb:{name:'PAVEWAY IV',mass:230,soft:30,hard:9},fuelRwy:4900,fuelAir:4700,base:220,tankKg:1700,maxTanks:3,mtow:23500,eye:[0,1.0,-4.4],chase:[7,30]},
+  GRIPEN:{type:'GRIPEN',name:'JAS 39 Gripen C',unit:'Swedish Air Force · Norrbotten Wing',call:'Griffin',op:'swe',th:'nordic',place:'Lapland, Sweden',home:['Lulea',65.5436,22.1220,450],aim120:4,python:2,spice:2,mrm:'METEOR',srm:'IRIST',bomb:{name:'GBU-49',mass:230,soft:30,hard:9},fuelRwy:2300,fuelAir:2200,base:180,tankKg:900,maxTanks:3,mtow:14000,eye:[0,0.95,-3.5],chase:[6,25]}};
+/* the names of the bombs and missiles an Israeli jet carries, as the world edition shows them */
+const GLOBAL_NAMES={SPICE:'GBU-12','SPICE-2000':'GBU-15','SPICE-1000':'AGM-154 JSOW',DELILAH:'STORM SHADOW',RAMPAGE:'AGM-158 JASSM','PYTHON-5':'AIM-9X','PYTHON-4':'AIM-9M',DERBY:'AIM-120B'};
+if(GLOBAL){for(const k in GLOBAL_PLANES){const g=GLOBAL_PLANES[k],p=PLANES[k]||(PLANES[k]={});Object.assign(p,g);if(g.bombName&&p.bomb)p.bomb=Object.assign({},p.bomb,{name:g.bombName});delete p.bombName;}
+  for(const k in MSL)if(GLOBAL_NAMES[MSL[k].name])MSL[k].name=GLOBAL_NAMES[MSL[k].name];
+  for(const k in STANDOFF)if(GLOBAL_NAMES[STANDOFF[k].name])STANDOFF[k].name=GLOBAL_NAMES[STANDOFF[k].name];}
+/* the map, home base and snow line a jet flies from in the world edition */
+function globalHome(plane){const g=GLOBAL_PLANES[plane]||GLOBAL_PLANES.F15I;return{th:g.th,base:g.home[0],lat:g.home[1],lon:g.home[2],snow:g.home[3],place:g.place,op:g.op};}
 class World{
   constructor(o={}){
     if(o.mission==='flyover')o=Object.assign({},o,{mission:'train',lesson:'flyover',start:'air'});
@@ -1802,6 +1847,7 @@ class World{
         :o.bomb==='mk84'&&pl0.spice&&!pl0.internal&&!sead?Object.assign({},pl0,{spice:pl0.type==='F15I'?6:4,bomb:{name:'MK-84',mass:925,soft:50,hard:12,dumb:true,ld:14}})
         :o.bomb==='delilah'&&pl0.spice&&!pl0.internal&&!sead?Object.assign({},pl0,{spice:pl0.type==='F15I'?4:2,bomb:{name:'DELILAH',mass:187,soft:0,hard:0,cruise:'DELILAH'}}):sead&&!pl0.internal?Object.assign({},pl0,{spice:4,bomb:{name:'AGM-88',mass:360,soft:0,hard:0,arm:true}}):o.bomb==='lgb'&&pl0.spice&&!pl0.internal?Object.assign({},pl0,{spice:pl0.spice+2,bomb:{name:'GBU-12',mass:230,soft:30,hard:9,lgb:true,ld:3.4}}):pl0,
       cvn=!!pl0.carrier,air=o.start==='air'||duel||tank||(train&&o.lesson!=='carrier')||esc,cold=o.start==='cold'&&!air&&!cvn,quiet=duel||tank||train||icpt||esc||csar||recon||stl,TH=THEATRE;
+    if(GLOBAL&&pl.bomb&&GLOBAL_NAMES[pl.bomb.name])pl.bomb.name=GLOBAL_NAMES[pl.bomb.name];
     this.mrm=MSL[pl.mrm||'AIM120'];this.srm=MSL[pl.srm||'PYTHON5'];this.ecm=false;this.failOpt=!!o.fail;this.foeJam=false;
     /* network play: remote players (versus: enemies in this.air, co-op: friends), this machine's role, and whether hits are decided here */
     this.remotes=[];this.net=o.net||null;this.pvp=!!o.pvp;this.coop=!!o.coop;
@@ -1942,7 +1988,7 @@ class World{
   }
   get vr(){const p=this.player,T=p.t,ref=T.mEmpty+T.fuelMax*0.8+2600;return Math.round(150*Math.sqrt(p.mass/ref)/5)*5;}
   msg(text,raw){if(this.cvHome&&!raw&&/^מגדל/.test(text))return;if(this.atcFull&&!raw&&/^מגדל/.test(text))text=text.replace('רשאי להסיע למסלול 09 ולהמריא','בקש אישור הסעה').replace(/הזנקה! רשאי להמריא( ממסלול 09)?/,'הזנקה! דווח "מוכן להמראה"').replace(/רשאי להמריא( ממסלול 09)?/,'דווח "מוכן להמראה" כשתהיה מוכן').replace('רשאי להתניע','בקש אישור התנעה').replace('התנע והמרא','בקש אישור התנעה');
-    if(THEATRE.id!=='south')text=text.replace('חצרים',THEATRE.base);if(this.wind)text=text.replace('רוח שקטה',`רוח צד מצפון, ${Math.round(vlen(this.wind)*KT)} קשר`).replace('מבער מלא, הרמת אף','רוח צד מצפון. מבער מלא, הרמת אף');text=text.replace('ב-150 קשר','ב-'+this.vr+' קשר');this.events.push({type:'msg',text:text.replace(/פטיש אחת/g,this.call+' אחת').replace(/SPICE/g,this.plane.bomb.name)});}
+    if(THEATRE.id!=='south'||GLOBAL)text=text.replace('חצרים',THEATRE.base);if(this.wind)text=text.replace('רוח שקטה',`רוח צד מצפון, ${Math.round(vlen(this.wind)*KT)} קשר`).replace('מבער מלא, הרמת אף','רוח צד מצפון. מבער מלא, הרמת אף');text=text.replace('ב-150 קשר','ב-'+this.vr+' קשר');this.events.push({type:'msg',text:text.replace(/פטיש אחת/g,this.call+' אחת').replace(/SPICE/g,this.plane.bomb.name)});}
   syncStores(){const w=this.w,p=this.player;p.storeMass=w.aim120*157+w.python*105+w.spice*this.plane.bomb.mass+this.plane.base+(w.tanks||0)*140;p.nLim=w.tanks?7.5:0;p.storeCD=(w.aim120+w.python)*0.0005+w.spice*0.0022+(w.tanks||0)*0.0019;}
   los(a,b){for(let i=1;i<16;i++){const t=i/16;if(terrainH(lerp(a.x,b.x,t),lerp(a.z,b.z,t))>lerp(a.y,b.y,t))return false;}return true;}
   notched(obs,tgt,ground){if(!(ground||obs.y>tgt.pos.y+200))return false;const l=vnorm(vsub(tgt.pos,obs));
@@ -2622,7 +2668,7 @@ class World{
       this.dlz=T&&p.alive?launchZone(s==='AIM120'?this.mrm:this.srm,p.pos,p.vel,T.pos,T.vel):null;}
   }
 }
-const RAAM={llOf,Airliner,LoyalWing,AttackHelo,FORM,PLAN_MOVE,CV,Carrier,findSea,setClouds,turbAt,Cruise,STANDOFF,ISR,LAKES,isWater,lakeAt,Helo,ARM_PT,StrikerAI,THEATRE,setTheatre,WingAI,DIFF,PLANES,PARK,Tanker,G0,D2R,R2D,KT,FT,NM,clamp,lerp,sstep,v3,vadd,vsub,vmul,vdot,vcross,vlen,vnorm,vdist,qmul,qrot,qrotInv,qaxis,qeuler,FWD,UP,RIGHT,atmo,TER,SITES,RWY,buildTerrain,terrainSteps,terrainH,TYPES,Aircraft,apSteer,MSL,Missile,flyout,launchZone,SPICE,spiceRange,Bomb,Drone,MigAI,SamSite,World};
+const RAAM={GLOBAL,GLOBAL_PLANES,globalHome,setBase,llOf,Airliner,LoyalWing,AttackHelo,FORM,PLAN_MOVE,CV,Carrier,findSea,setClouds,turbAt,Cruise,STANDOFF,ISR,LAKES,isWater,lakeAt,Helo,ARM_PT,StrikerAI,THEATRE,setTheatre,WingAI,DIFF,PLANES,PARK,Tanker,G0,D2R,R2D,KT,FT,NM,clamp,lerp,sstep,v3,vadd,vsub,vmul,vdot,vcross,vlen,vnorm,vdist,qmul,qrot,qrotInv,qaxis,qeuler,FWD,UP,RIGHT,atmo,TER,SITES,RWY,buildTerrain,terrainSteps,terrainH,TYPES,Aircraft,apSteer,MSL,Missile,flyout,launchZone,SPICE,spiceRange,Bomb,Drone,MigAI,SamSite,World};
 if(typeof module!=='undefined')module.exports=RAAM;
 
 return RAAM;})();
@@ -2639,7 +2685,11 @@ const rnd=(()=>{let a=1234567;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a
 /* loading is split into slices with a pause between them, so the page paints, the bar moves and taps register */
 const tick=()=>new Promise(r=>setTimeout(r,0)),loadBar=document.querySelector('#loading .bar i');
 const prog=p=>{if(loadBar){loadBar.style.animation='none';loadBar.style.width=Math.round(p*100)+'%';}return tick();};
-let theatre0='south',demFail=false,q0='high';try{const o=JSON.parse(localStorage.getItem('haniaflight-opts')||'{}');q0=o.q||(matchMedia('(pointer:coarse)').matches?'low':'high');if(o.theatre==='north'||o.theatre==='far'){theatre0=o.theatre;R.setTheatre(o.theatre);}
+let theatre0='south',demFail=false,q0='high';try{const o=JSON.parse(localStorage.getItem('haniaflight-opts')||'{}');q0=o.q||(matchMedia('(pointer:coarse)').matches?'low':'high');
+  /* the world edition: the map and the home base follow the jet and who flies it (a campaign stage may ask for its own map) */
+  if(R.GLOBAL){const g=R.globalHome(R.PLANES[o.plane]?o.plane:'F15I');let th=g.th;try{const pd=localStorage.getItem('haniaflight-pend');if(pd==='camp2')th='far';else if(pd==='camp3')th='south';}catch(e){}
+    theatre0=th;R.setTheatre(th);R.setBase(g.base,g.lat,g.lon,g.snow);}
+  else if(o.theatre==='north'||o.theatre==='far'){theatre0=o.theatre;R.setTheatre(o.theatre);}
   /* the real map: real heights, downloaded once (the service worker keeps it for offline play) */
   else if(o.theatre==='israel'){try{const lt=document.getElementById('loadText');if(lt)lt.textContent='טוען את מפת ישראל…';const r=await fetch('data/israel-dem.bin');if(!r.ok)throw new Error(r.status);R.setTheatre('israel',new Int16Array(await r.arrayBuffer()),o.isrBase);theatre0='israel';}catch(e){demFail=true;}}}catch(e){}
 for(const p of R.terrainSteps())await prog(p*0.55);
@@ -2770,7 +2820,8 @@ function buildF15HD(o){const G=new T.Group(),ud=G.userData,M=hdm(),sk=skin(o.cam
   if(o.scale)G.scale.setScalar(o.scale);return hdFinish(G,o);}
 
 /* F-16I Sufa: chin intake, bubble canopy, big dorsal spine and conformal tanks */
-function buildF16HD(){const G=new T.Group(),ud=G.userData,M=hdm(),body=stdMat({map:skin('desert'),roughness:0.62,metalness:0.12});ud.ab=[];ud.bombs=[];ud.aams=[];
+/* o.single: the one-seat F-16C of the world edition, grey, with no spine and no back seat */
+function buildF16HD(o){o=o||{};const G=new T.Group(),ud=G.userData,M=hdm(),body=stdMat({map:skin(o.skin||'desert'),roughness:0.62,metalness:0.12});ud.ab=[];ud.bombs=[];ud.aams=[];
   const fwd=[[-7.5,0.02,0.02,0.02,0],[-7.0,0.24,0.24,0.24,0],[-6.2,0.42,0.42,0.42,0],[-5.2,0.56,0.6,0.55,0.03],[-4.2,0.66,0.72,0.62,0.06],[-3.2,0.74,0.8,0.68,0.08],[-2.2,0.82,0.84,0.72,0.08]].map(([z,w,ht,hb,y])=>({z,w,ht,hb,y,n:2.2}));
   const nose=new T.Mesh(outward(loftGeo(fwd.slice(0,4),26)),M.radome),front=new T.Mesh(outward(loftGeo(fwd.slice(3),26)),body);G.add(nose,front);
   const aft=[[-2.6,0.8,0.84,0.72,0.08,2.3],[-0.8,1.05,0.95,0.66,0.06,2.6],[1.5,1.08,1.0,0.62,0.02,2.8],[4.0,1.0,0.9,0.62,0,2.6],[6.0,0.78,0.72,0.62,0,2.3],[7.4,0.66,0.6,0.6,0,2]].map(([z,w,ht,hb,y,n])=>({z,w,ht,hb,y,n}));
@@ -2779,7 +2830,7 @@ function buildF16HD(){const G=new T.Group(),ud=G.userData,M=hdm(),body=stdMat({m
   const it=[[-3.15,0.62,0.4,0.42,-0.86],[-1.6,0.66,0.42,0.42,-0.8],[0.6,0.6,0.35,0.36,-0.62],[2.0,0.4,0.2,0.2,-0.45]].map(([z,w,ht,hb,y])=>({z,w,ht,hb,y,n:3}));G.add(new T.Mesh(outward(loftGeo(it,22)),body));
   const mo=part(new T.CircleGeometry(1,22),M.dark,0,-0.86,-3.14,G);mo.scale.set(0.58,0.37,1);mo.rotation.y=Math.PI;
   /* dorsal spine of the two-seater, and the conformal tanks */
-  G.add(new T.Mesh(outward(loftGeo([[-2.4,0.05,0.02,0.02],[-1.4,0.36,0.32,0.05],[3.5,0.36,0.34,0.05],[6.2,0.05,0.04,0.02]].map(([z,w,ht,hb])=>({z,w,ht,hb,y:0.92,n:2.4})),18)),body));
+  if(!o.single)G.add(new T.Mesh(outward(loftGeo([[-2.4,0.05,0.02,0.02],[-1.4,0.36,0.32,0.05],[3.5,0.36,0.34,0.05],[6.2,0.05,0.04,0.02]].map(([z,w,ht,hb])=>({z,w,ht,hb,y:0.92,n:2.4})),18)),body));
   hdNozzle(G,0,0,7.95,0.6,1.0,ud);
   for(const s of[-1,1]){
     G.add(new T.Mesh(outward(loftGeo([[-0.6,0.1,0.18,0.1],[0.4,0.3,0.42,0.22],[4.2,0.3,0.4,0.22],[5.2,0.08,0.14,0.08]].map(([z,w,ht,hb])=>({x:s*1.0,z,w,ht,hb,y:0.45,n:3})),18)),body));
@@ -2797,7 +2848,7 @@ function buildF16HD(){const G=new T.Group(),ud=G.userData,M=hdm(),body=stdMat({m
   ud.bombs.sort((a,b)=>Math.abs(b.position.x)-Math.abs(a.position.x));
   const fn=outward(foilGeo({span:0.85,x:0,le:3.6,te:7.2,t:0.045},{span:3.55,x:0,le:6.3,te:7.5,t:0.035},true));G.add(new T.Mesh(fn,body));part(new T.PlaneGeometry(0.8,0.4),tailNo('412'),0.08,1.6,6.2,G).rotation.y=Math.PI/2;
   const can=part(new T.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI/2),M.gold,0,0.78,-3.6,G);can.scale.set(0.52,0.58,2.5);can.renderOrder=3;const fr=part(new T.TorusGeometry(0.5,0.03,6,20,Math.PI),M.dark,0,0.78,-3.0,G);G.userData.fr=fr;
-  ud.front=[nose,front,can,fr,...hdPilot(G,-4.3,0.98),...hdPilot(G,-3.1,1.02)];
+  ud.front=o.single?[nose,front,can,fr,...hdPilot(G,-4.0,0.98)]:[nose,front,can,fr,...hdPilot(G,-4.3,0.98),...hdPilot(G,-3.1,1.02)];
   ud.sb=new T.Group();G.add(ud.sb);
   dressJet(G,{tip:[4.75,0.15,3.3],nose:-7.5,spine:1.1,spineZ:2.0,noz:[],player:true,tanks:[[-2.4,-0.62,1.7,4.6,0.36],[2.4,-0.62,1.7,4.6,0.36]],fins:[[-0.06,2.6,6.6,-Math.PI/2],[0.06,2.6,6.6,Math.PI/2]]});
   ud.gear=new T.Group();G.add(ud.gear);hdGearLeg(ud.gear,0,-4.2,-0.75,0.82,0.33,0.2,false);hdGearLeg(ud.gear,-1.2,1.3,-0.5,1.05,0.36,0.24,false);hdGearLeg(ud.gear,1.2,1.3,-0.5,1.05,0.36,0.24,false);
@@ -2853,7 +2904,7 @@ function buildM346HD(){const G=new T.Group(),ud=G.userData,M=hdm(),body=stdMat({
     part(new T.SphereGeometry(0.08,8,6),new T.MeshBasicMaterial({color:s<0?0xff3030:0x30ff60}),s*4.8,0.16,3.05,G);}
   /* fin with the tiger stripes and the squadron number */
   const fn=outward(foilGeo({span:0.45,x:0,le:2.4,te:5.5,t:0.05},{span:2.75,x:0,le:4.6,te:5.75,t:0.04},true));G.add(new T.Mesh(fn,body));
-  for(const s of[-1,1]){const d=part(new T.PlaneGeometry(1.5,0.75),tigerTex(),s*0.075,2.3,5.05,G);d.rotation.y=s*Math.PI/2;}
+  if(!R.GLOBAL)for(const s of[-1,1]){const d=part(new T.PlaneGeometry(1.5,0.75),tigerTex(),s*0.075,2.3,5.05,G);d.rotation.y=s*Math.PI/2;}
   part(new T.PlaneGeometry(0.7,0.35),tailNo('612'),0.07,1.2,4.9,G).rotation.y=Math.PI/2;
   /* long canopy over two seats, the rear one higher */
   const can=part(new T.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI/2),M.glass,0,0.6,-3.05,G);can.scale.set(0.5,0.62,2.25);can.renderOrder=3;
@@ -2997,11 +3048,62 @@ function updCockpit(dt,p,W,cu){if(!cu.gauges)return;ckT+=dt;
   if(cu.rain.material.opacity>0.01){cu.rain.material.map.offset.y+=dt*(0.05+p.V/400);cu.rain.material.map.offset.x+=dt*0.01;}}
 
 /* ================= moving parts outside: ailerons or flaperons, flaps, rudders, an opening canopy and a boarding ladder ================= */
+/* The world edition's canard deltas: Typhoon, Rafale and Gripen, from one builder shaped by a table.
+   L nose and tail, f fuselage half-width and height, wing root and tip chords at their span, canard, engines, intakes and fin. */
+const DELTA={
+  TYPHOON:{L:[-8.0,7.4],f:[0.92,0.86,0.66],span:5.47,root:[0.9,-1.6,5.5],tip:[5.47,4.6,5.2],can:{z:-4.6,y:0.05,s0:0.62,s1:2.05,le:-0.55,te:0.5},twin:0.52,nr:0.46,intake:'chin',fin:[0.7,2.6,6.9,3.3,6.4,7.2],can0:[-4.75,0.92],no:'ZK-342'},
+  RAFALE:{L:[-7.7,7.2],f:[0.9,0.84,0.64],span:5.45,root:[0.9,-1.2,5.4],tip:[5.45,4.4,5.1],can:{z:-2.0,y:0.42,s0:0.95,s1:2.15,le:-0.55,te:0.45},twin:0.5,nr:0.44,intake:'side',fin:[0.75,2.9,6.8,3.0,6.2,7.1],can0:[-4.5,0.9],no:'4-GC'},
+  GRIPEN:{L:[-7.1,6.9],f:[0.78,0.76,0.6],span:4.2,root:[0.8,-0.7,5.0],tip:[4.2,3.6,4.75],can:{z:-1.9,y:0.36,s0:0.82,s1:1.95,le:-0.5,te:0.4},twin:0,nr:0.5,intake:'side',fin:[0.68,2.6,6.4,2.9,5.6,6.8],can0:[-4.1,0.86],no:'39-212'}};
+function buildDeltaHD(type){const D=DELTA[type],G=new T.Group(),ud=G.userData,M=hdm(),body=stdMat({map:skin('gray'),roughness:0.6,metalness:0.12});ud.ab=[];ud.bombs=[];ud.aams=[];
+  const [z0,z1]=D.L,[fw,fh,fb]=D.f;
+  const fwd=[[z0,0.02,0.02,0.02,0],[z0+0.6,0.24,0.24,0.22,0],[z0+1.5,0.44,0.44,0.4,0],[z0+2.6,0.62,0.62,0.52,0.03],[z0+3.7,0.74,0.74,0.6,0.05],[z0+4.9,fw*0.9,fh,fb,0.06]].map(([z,w,ht,hb,y])=>({z,w,ht,hb,y,n:2.2}));
+  const nose=new T.Mesh(outward(loftGeo(fwd.slice(0,3),26)),M.radome),front=new T.Mesh(outward(loftGeo(fwd.slice(2),26)),body);G.add(nose,front);
+  const w2=D.twin?fw*1.25:fw;
+  const aft=[[z0+4.7,fw*0.9,fh,fb,0.06,2.2],[z0+6.6,fw*1.08,fh*1.02,fb,0.04,2.5],[0.8,w2*1.12,fh*0.98,fb,0.02,2.8],[3.8,w2*1.06,fh*0.9,fb,0,2.7],[z1-1.4,D.twin?w2:fw*0.82,fh*0.78,fb*0.95,0,2.4],[z1,D.twin?w2*0.95:fw*0.72,fh*0.7,fb*0.9,0,2.1]].map(([z,w,ht,hb,y,n])=>({z,w,ht,hb,y,n}));
+  G.add(new T.Mesh(outward(loftGeo(aft,30)),body));
+  if(D.twin)for(const s of[-1,1])hdNozzle(G,s*D.twin,0,z1+0.5,D.nr,0.95,ud);else hdNozzle(G,0,0,z1+0.5,D.nr,1.0,ud);
+  /* the intakes: the Typhoon's smiling chin, or a pair at the sides under the canopy */
+  if(D.intake==='chin'){const it=[[-3.0,0.78,0.42,0.42,-0.86],[-1.4,0.8,0.44,0.44,-0.8],[0.8,0.66,0.36,0.36,-0.62],[2.2,0.42,0.2,0.2,-0.45]].map(([z,w,ht,hb,y])=>({z,w,ht,hb,y,n:3}));G.add(new T.Mesh(outward(loftGeo(it,22)),body));
+    const mo=part(new T.CircleGeometry(1,22),M.dark,0,-0.86,-2.99,G);mo.scale.set(0.72,0.36,1);mo.rotation.y=Math.PI;}
+  else for(const s of[-1,1]){const x=fw*0.95,it=[[-3.4,0.3,0.4,0.4],[-2.2,0.36,0.44,0.42],[0.2,0.32,0.38,0.38],[1.6,0.1,0.12,0.12]].map(([z,w,ht,hb])=>({x:s*x,z,w,ht,hb,y:-0.1,n:2.6}));G.add(new T.Mesh(outward(loftGeo(it,18)),body));
+    const mo=part(new T.CircleGeometry(1,18),M.dark,s*x,-0.1,-3.39,G);mo.scale.set(0.3,0.4,1);mo.rotation.y=Math.PI;}
+  for(const s of[-1,1]){
+    const [r0,le0,te0]=D.root,[r1,le1,te1]=D.tip;
+    const wg=outward(foilGeo({span:r0,y:0.02,le:le0,te:te0,t:0.045},{span:r1,y:0.0,le:le1,te:te1,t:0.03}));G.add(new T.Mesh(s>0?wg:mirX(wg),body));
+    /* the canards turn with the stick, like the tailplanes of the other jets */
+    const C=D.can,cg=outward(foilGeo({span:C.s0,y:0,le:C.le,te:C.te+0.25,t:0.035},{span:C.s1,y:0,le:C.le+0.55,te:C.te,t:0.025})),ch=new T.Group();ch.position.set(0,C.y,C.z);ch.add(new T.Mesh(s>0?cg:mirX(cg),body));G.add(ch);(ud.stabs=ud.stabs||[]).push({h:ch,side:s});
+    const rd=part(new T.CircleGeometry(0.6,24),new T.MeshLambertMaterial({map:roundel,polygonOffset:true,polygonOffsetFactor:-4}),s*(r0+r1)*0.55,0.06,(te0+te1)/2-0.9,G);rd.rotation.x=-Math.PI/2;
+    /* stores: a short-range missile on the wing tip, a long-range one under the wing, bombs on the inner pylons */
+    part(new T.BoxGeometry(0.09,0.1,2.2),M.dark,s*(r1-0.05),0.0,te1-1.3,G);
+    const py=hdMissile(2.9,0.08,M.white,true);py.position.set(s*(r1+0.02),0.02,te1-1.3);py.userData.k='python';py.userData.th=s<0?0:1;G.add(py);ud.aams.push(py);
+    const xm=r0+(r1-r0)*0.55,zm=le0+(le1-le0)*0.55+1.6;part(new T.BoxGeometry(0.1,0.28,1.6),M.dark,s*xm,-0.16,zm,G);
+    const a=hdMissile(3.65,0.09,M.white);a.position.set(s*xm,-0.42,zm);a.userData.k='aim120';a.userData.th=s<0?0:1;G.add(a);ud.aams.push(a);
+    if(D.twin){const b2=hdMissile(3.65,0.09,M.white);b2.position.set(s*(w2*0.75),-fb-0.12,1.2);b2.userData.k='aim120';b2.userData.th=s<0?2:3;G.add(b2);ud.aams.push(b2);}
+    const xb=r0+(r1-r0)*0.22,zb=le0+(le1-le0)*0.22+1.8;part(new T.BoxGeometry(0.12,0.3,1.7),M.dark,s*xb,-0.14,zb,G);const b=hdBomb(3.0,0.22);b.position.set(s*xb,-0.5,zb);G.add(b);ud.bombs.push(b);
+    if(D.twin){const xb2=r0+(r1-r0)*0.4,zb2=le0+(le1-le0)*0.4+1.7;part(new T.BoxGeometry(0.12,0.3,1.6),M.dark,s*xb2,-0.14,zb2,G);const b3=hdBomb(3.0,0.22);b3.position.set(s*xb2,-0.5,zb2);G.add(b3);ud.bombs.push(b3);}
+    part(new T.SphereGeometry(0.09,8,6),new T.MeshBasicMaterial({color:s<0?0xff3030:0x30ff60}),s*(r1-0.1),0.08,te1-0.2,G);}
+  ud.bombs.sort((a,b)=>Math.abs(b.position.x)-Math.abs(a.position.x));
+  /* one swept fin, with the jet's number on it */
+  const F=D.fin,fn=outward(foilGeo({span:F[0],x:0,le:F[1],te:F[2],t:0.045},{span:F[3],x:0,le:F[4],te:F[5],t:0.035},true));G.add(new T.Mesh(fn,body));
+  part(new T.PlaneGeometry(1.0,0.4),tailNo(D.no),0.07,F[0]+0.9,(F[1]+F[2])/2+0.6,G).rotation.y=Math.PI/2;
+  const [cz,cy]=D.can0,can=part(new T.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI/2),M.glass,0,cy*0.86,cz,G);can.scale.set(0.5,0.52,1.9);can.renderOrder=3;
+  const fr=part(new T.TorusGeometry(0.48,0.03,6,20,Math.PI),M.dark,0,cy*0.86,cz+0.9,G);G.userData.fr=fr;
+  G.add(new T.Mesh(outward(loftGeo([[cz+1.4,0.05,0.02,0.02],[cz+2.4,0.34,0.3,0.05],[3.0,0.3,0.26,0.05],[5.4,0.05,0.04,0.02]].map(([z,w,ht,hb])=>({z,w,ht,hb,y:fh*0.92,n:2.4})),18)),body));
+  ud.front=[nose,front,can,fr,...hdPilot(G,cz-0.2,cy*0.96)];
+  ud.sb=new T.Group();G.add(ud.sb);
+  dressJet(G,{tip:[D.tip[0]-0.1,0.08,D.tip[2]-0.2],nose:z0,spine:fh+0.2,spineZ:2.0,noz:[],player:true,tanks:[[0,-fb-0.45,0.6,4.2,0.38]],fins:[[-0.06,F[0]+1.8,F[2]-0.3,-Math.PI/2],[0.06,F[0]+1.8,F[2]-0.3,Math.PI/2]]});
+  ud.gear=new T.Group();G.add(ud.gear);hdGearLeg(ud.gear,0,z0+3.0,-0.7,0.9,0.3,0.18,false);hdGearLeg(ud.gear,-1.25,1.6,-0.5,1.05,0.36,0.24,false);hdGearLeg(ud.gear,1.25,1.6,-0.5,1.05,0.36,0.24,false);
+  return hdFinish(G);}
+
 const CSPEC={F15:{w:[1.3,5.7,0.28,6.52,5.0,0.18],ail:[4.7,6.3],flap:[1.6,4.4],ch:0.55,fins:[[-1.82,0.7,8.9,4.0,9.3],[1.82,0.7,8.9,4.0,9.3]],ry:[0.35,0.85]},
   F16:{w:[0.9,3.9,0.06,4.75,3.4,0.06],ail:[1.0,3.7],flaperon:true,ch:0.5,fins:[[0,0.85,7.2,3.55,7.5]],ry:[0.3,0.9]},
   F35:{w:[1.4,5.6,0.12,5.35,4.4,0.12],ail:[1.7,4.7],flaperon:true,ch:0.55,fins:[]},
   F35C:{w:[1.4,5.8,0.12,6.55,4.5,0.12],ail:[4.7,6.4],flap:[1.7,4.5],ch:0.55,fins:[]},
-  M346:{w:[0.8,2.7,0.12,4.8,3.0,0.08],ail:[3.0,4.6],flap:[1.0,2.9],ch:0.42,fins:[[0,0.45,5.5,2.75,5.75]],ry:[0.3,0.85]}};
+  M346:{w:[0.8,2.7,0.12,4.8,3.0,0.08],ail:[3.0,4.6],flap:[1.0,2.9],ch:0.42,fins:[[0,0.45,5.5,2.75,5.75]],ry:[0.3,0.85]},
+  /* the deltas: elevons along the trailing edge, a rudder on the one fin */
+  TYPHOON:{w:[0.9,5.5,0.02,5.47,5.2,0.0],ail:[1.0,5.1],flaperon:true,ch:0.5,fins:[[0,0.7,6.9,3.3,7.2]],ry:[0.3,0.85]},
+  RAFALE:{w:[0.9,5.4,0.02,5.45,5.1,0.0],ail:[1.0,5.1],flaperon:true,ch:0.5,fins:[[0,0.75,6.8,3.0,7.1]],ry:[0.3,0.85]},
+  GRIPEN:{w:[0.8,5.0,0.02,4.2,4.75,0.0],ail:[0.9,3.9],flaperon:true,ch:0.45,fins:[[0,0.68,6.4,2.9,6.8]],ry:[0.3,0.85]}};
 function addMoving(G,key){const S=CSPEC[key],ud=G.userData;if(!S)return G;let body=null;G.traverse(o=>{if(!body&&o.isMesh&&o.material&&o.material.map&&o.material.map===(SKIN.desert||SKIN.gray||SKIN.ghost||SKIN.mig)&&o.material.map)body=o.material;});
   if(!body)G.traverse(o=>{if(!body&&o.isMesh&&o.material&&o.material.map)body=o.material;});const w=S.w,te=x=>w[1]+(w[4]-w[1])*(x-w[0])/(w[3]-w[0]),yy=x=>w[2]+(w[5]-w[2])*(x-w[0])/(w[3]-w[0]);
   const surf=(x0,x1,s,list)=>{const z0=te(x0),z1=te(x1),o=new T.Group(),h=new T.Group(),L=x1-x0;o.position.set(s*(x0+x1)/2,yy((x0+x1)/2)+0.005,(z0+z1)/2-S.ch);o.rotation.y=-s*Math.atan2(z1-z0,L);G.add(o);o.add(h);
@@ -3239,6 +3341,10 @@ function isrCol(x,z,hh,patch){const I=R.ISR,LL=I.ll(x,z),lat=LL.lat,lon=LL.lon;i
   /* built-up areas read as town from the air */
   let u=0;for(const[cx,cz,r]of CITYXY){const d=Math.hypot(x-cx,z-cz);if(d<r*1.3)u=Math.max(u,1-sstep(d,r*0.55,r*1.3));}if(u>0)c=lerp3(c,[0.6,0.58,0.53],u*0.75);return c;}
 const lerp3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+/* the north of Europe: dark forest and bog in the lowlands, bare rock and heather higher up, snow above the snow line, pale shores */
+function nordCol(x,z,hh,sl,patch){const sn=R.THEATRE.snow||700,heath=sn>900;let c=lerp3([0.2,0.29,0.16],[0.36,0.37,0.22],0.35*patch);
+  if(heath)c=lerp3(c,[0.42,0.33,0.3],sstep(hh,250,600)*(0.4+0.5*patch));c=lerp3(c,[0.45,0.43,0.4],sstep(hh,sn*0.55,sn*0.9)*0.7);c=lerp3(c,[0.42,0.4,0.38],sstep(sl,0.12,0.45));
+  c=lerp3(c,[0.93,0.95,0.98],sstep(hh,sn,sn+250)*(1-sstep(sl,0.5,0.9)*0.6));c=lerp3(c,[0.62,0.6,0.52],sstep(hh,6,0));return c;}
 /* terrain */
 {const{nx,nz,cell,x0,z0,h}=TER,P=new Float32Array(nx*nz*3),C=new Float32Array(nx*nz*3),U=new Float32Array(nx*nz*2);
   const mix=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
@@ -3246,8 +3352,9 @@ const lerp3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const k=j*nx+i,x=x0+i*cell,z=z0+j*cell,hh=h[k];P[k*3]=x;P[k*3+1]=hh;P[k*3+2]=z;U[k*2]=x/640;U[k*2+1]=z/640;
     const hx=h[j*nx+Math.min(i+1,nx-1)]-h[j*nx+Math.max(i-1,0)],hz=h[Math.min(j+1,nz-1)*nx+i]-h[Math.max(j-1,0)*nx+i],sl=Math.hypot(hx,hz)/(2*cell);
     const n=(Math.sin(i*12.9898+j*78.233)*43758.5453)%1,patch=0.5+0.5*Math.sin(x/3100+Math.sin(z/1900)*1.7)*Math.sin(z/2700+Math.sin(x/2300));
-    let c=theatre0==='israel'?isrCol(x,z,hh,patch):theatre0==='north'?mix(mix(sand,green,0.55),[0.36,0.47,0.27],sstep(hh,3,40)*(0.35+0.65*patch)*sstep(hh,1500,500)):mix(sand,green,sstep(x,40000,-6000)*sstep(hh,3,30)*(0.25+0.75*patch)*0.85);
-    if(theatre0==='israel'){c=mix(c,rock,sstep(sl,0.12,0.5)*0.8);c=mix(c,[0.93,0.94,0.96],sstep(hh,2050,2500));if(x<R.ISR.seaX)c=mix(c,beach,sstep(hh,6,0));else if(hh<-300)c=mix(c,[0.86,0.83,0.74],0.6);}
+    let c=theatre0==='nordic'?nordCol(x,z,hh,sl,patch):theatre0==='israel'?isrCol(x,z,hh,patch):theatre0==='north'?mix(mix(sand,green,0.55),[0.36,0.47,0.27],sstep(hh,3,40)*(0.35+0.65*patch)*sstep(hh,1500,500)):mix(sand,green,sstep(x,40000,-6000)*sstep(hh,3,30)*(0.25+0.75*patch)*0.85);
+    if(theatre0==='nordic'){}
+    else if(theatre0==='israel'){c=mix(c,rock,sstep(sl,0.12,0.5)*0.8);c=mix(c,[0.93,0.94,0.96],sstep(hh,2050,2500));if(x<R.ISR.seaX)c=mix(c,beach,sstep(hh,6,0));else if(hh<-300)c=mix(c,[0.86,0.83,0.74],0.6);}
     else{c=mix(c,hill,sstep(hh,160,700));c=mix(c,rock,sstep(sl,0.1,0.42));c=mix(c,pale,sstep(hh,1300,2100)*0.6);c=mix(c,beach,sstep(hh,8,0));}
     const p2=0.5+0.5*Math.sin(x/7300+Math.sin(z/5100)*2.1)*Math.sin(z/6100+Math.sin(x/4700)*1.3),cv=(h[j*nx+Math.min(i+1,nx-1)]+h[j*nx+Math.max(i-1,0)]+h[Math.min(j+1,nz-1)*nx+i]+h[Math.max(j-1,0)*nx+i])/4-hh,f=(0.93+0.1*Math.abs(n))*(0.84+0.22*p2)*(1-clamp(cv/45,-0.13,0.24));C[k*3]=c[0]*f;C[k*3+1]=c[1]*f;C[k*3+2]=c[2]*f;}
   const I=new Uint32Array((nx-1)*(nz-1)*6);let q=0;
@@ -3403,7 +3510,13 @@ function camoTex(a,b,c){const t=canvasTex(256,256,(x,w)=>{x.fillStyle=a;x.fillRe
     x.fillStyle='rgba(0,0,0,0.06)';for(let i=0;i<900;i++)x.fillRect(rnd()*w,rnd()*w,1+rnd()*2,1);x.strokeStyle='rgba(0,0,0,0.1)';x.lineWidth=1;for(let i=0;i<w;i+=64){x.strokeRect(i,0,64,w);}});
   t.wrapS=t.wrapT=T.RepeatWrapping;return t;}
 const CAMO={il:camoTex('#c9ad7c','#93704a','#8a9462'),gray:camoTex('#9aa3ab','#8b949c','#a6aeb5'),mig:camoTex('#8f979d','#6d7a85','#a7aeb3')};
-const roundel=canvasTex(128,128,x=>{x.fillStyle='#f4f4f0';x.beginPath();x.arc(64,64,60,0,7);x.fill();x.strokeStyle='#1f4fa3';x.lineWidth=9;
+let roundel=canvasTex(128,128,x=>{x.fillStyle='#f4f4f0';x.beginPath();x.arc(64,64,60,0,7);x.fill();x.strokeStyle='#1f4fa3';x.lineWidth=9;
+/* the world edition's markings, one per air force: rings from the outside in, or a disc with a star or crowns */
+const ROUNDELS={};function roundelOf(op){if(ROUNDELS[op])return ROUNDELS[op];const R0={usa:['#1f3a7a'],nor:['#c8102e','#ffffff','#00205b'],jpn:['#ffffff','#bc002d'],ita:['#009246','#ffffff','#ce2b37'],
+    fra:['#ce1126','#ffffff','#002395'],gbr:['#1f3a7a','#ffffff','#c8102e'],swe:['#006aa7']}[op]||['#888'];
+  return ROUNDELS[op]=canvasTex(128,128,x=>{R0.forEach((c,i)=>{x.fillStyle=c;x.beginPath();x.arc(64,64,60*(1-i/R0.length*0.95),0,7);x.fill();});
+    if(op==='usa'){x.fillStyle='#f4f4f0';x.beginPath();for(let k=0;k<10;k++){const r=k%2?19:46,a=-Math.PI/2+k*Math.PI/5;x.lineTo(64+r*Math.cos(a),64+r*Math.sin(a));}x.fill();}
+    if(op==='swe'){x.fillStyle='#fecc00';for(const[cx,cy]of[[64,40],[44,74],[84,74]]){x.beginPath();x.moveTo(cx-12,cy+8);x.lineTo(cx-12,cy-6);x.lineTo(cx-6,cy+1);x.lineTo(cx,cy-9);x.lineTo(cx+6,cy+1);x.lineTo(cx+12,cy-6);x.lineTo(cx+12,cy+8);x.fill();}}});}
   for(const s of[1,-1]){x.beginPath();for(let i=0;i<3;i++){const a=-Math.PI/2*s+i*2.0944;x[i?'lineTo':'moveTo'](64+Math.cos(a)*42,64+Math.sin(a)*42);}x.closePath();x.stroke();}});
 function buildJet(o){const G=new T.Group(),body=new T.MeshLambertMaterial({map:CAMO[o.camo]}),wing=body,tail=body,dark=lam(0x2a2c2e),steel=lam(0x4a4d50),glass=new T.MeshPhongMaterial({color:0x16242b,shininess:110,specular:0xbbccdd});
   let g=new T.ConeGeometry(0.72,3.6,16);g.rotateX(-Math.PI/2);part(g,lam(o.nose),0,0,-7.9,G);
@@ -3716,7 +3829,12 @@ function buildF35(){const G=new T.Group(),body=lam(0x6d747b),dk=lam(0x555b61),da
   return G;}
 function buildCruise(){const G=new T.Group(),m=lam(0x8d9296);let g=new T.CylinderGeometry(0.3,0.3,5.2,8);g.rotateX(Math.PI/2);part(g,m,0,0,0,G);g=new T.ConeGeometry(0.3,0.9,8);g.rotateX(-Math.PI/2);part(g,m,0,0,-3.05,G);
   part(new T.BoxGeometry(3.0,0.06,0.6),m,0,0.1,0.2,G);part(new T.BoxGeometry(1.2,0.05,0.4),m,0,0,2.3,G);part(new T.BoxGeometry(0.05,0.6,0.4),m,0,0.3,2.3,G);G.userData.gear=new T.Group();return G;}
-const mkPlayer=t=>t==='M346'?addMoving(buildM346HD(),'M346'):t==='F16I'?addMoving(buildF16HD(),'F16'):t==='F35I'?addMoving(buildF35HD(),'F35'):t==='F35C'?addMoving(buildF35HD({c:true}),'F35C'):t==='F15C'?addMoving(buildF15HD({camo:'gray',player:true,no:'688'}),'F15'):addMoving(buildF15HD({camo:'il',cft:true,two:true,player:true}),'F15');
+const mkPlayer=t=>R.GLOBAL?mkGlobal(t):t==='M346'?addMoving(buildM346HD(),'M346'):t==='F16I'?addMoving(buildF16HD(),'F16'):t==='F35I'?addMoving(buildF35HD(),'F35'):t==='F35C'?addMoving(buildF35HD({c:true}),'F35C'):t==='F15C'?addMoving(buildF15HD({camo:'gray',player:true,no:'688'}),'F15'):addMoving(buildF15HD({camo:'il',cft:true,two:true,player:true}),'F15');
+/* the world edition: grey jets with their own air force's markings, a one-seat F-16 and the three canard deltas */
+function mkGlobal(t){const pl=R.PLANES[t]||R.PLANES.F15I;roundel=roundelOf(pl.op);
+  if(t==='TYPHOON'||t==='RAFALE'||t==='GRIPEN')return addMoving(buildDeltaHD(t),t);
+  return t==='M346'?addMoving(buildM346HD(),'M346'):t==='F16I'?addMoving(buildF16HD({skin:'gray',single:true}),'F16'):t==='F35I'?addMoving(buildF35HD(),'F35'):t==='F35C'?addMoving(buildF35HD({c:true}),'F35C')
+    :t==='F15C'?addMoving(buildF15HD({camo:'gray',player:true,no:'02-8915'}),'F15'):addMoving(buildF15HD({camo:'gray',cft:true,two:true,player:true}),'F15');}
 const mkDrone=d=>d.type==='CM'?buildCruise():buildDrone();
 /* ground crew: a crew chief who signals with wands, and two mechanics who pull the chocks */
 function buildPerson(vest,wands){const G=new T.Group(),skin=lam(0xc9a27e),suit=lam(0x3f4a3a),ud=G.userData;
@@ -3764,8 +3882,8 @@ function updTrees(){const T0=TREES;if(!T0.m)return;const cx=camera.position.x,cz
   const st=90,Rr=q0==='low'?3600:5200,hs=(i,j,k)=>{const v=Math.sin(i*127.1+j*311.7+k*74.7)*43758.5453;return v-Math.floor(v);};let n=0;const d=T0.d,c=T0.c;
   for(let j=Math.floor((cz-Rr)/st);j<=Math.ceil((cz+Rr)/st)&&n<T0.n;j++)for(let i=Math.floor((cx-Rr)/st);i<=Math.ceil((cx+Rr)/st)&&n<T0.n;i++){
     const x=(i+hs(i,j,1))*st,z=(j+hs(i,j,2))*st;if((x-cx)**2+(z-cz)**2>Rr*Rr)continue;
-    const forest=0.5+0.5*Math.sin(x/1700+Math.sin(z/1300)*2.2)*Math.sin(z/2100+Math.sin(x/1500)*1.7);const fz=sstep(forest,0.52,0.78);let p=theatre0==='north'?0.04+fz*0.95:theatre0==='far'?0.03+fz*0.7:theatre0==='israel'?0.03+fz*0.85:0.02+fz*0.15;
-    if(hs(i,j,3)>p)continue;const y=terrainH(x,z);if(y<2||R.isWater(x,z)||(Math.abs(z)<400&&Math.abs(x)<1600)||Math.hypot(x+150,z-380)<900||(theatre0==='north'&&y>1500))continue;
+    const forest=0.5+0.5*Math.sin(x/1700+Math.sin(z/1300)*2.2)*Math.sin(z/2100+Math.sin(x/1500)*1.7);const fz=sstep(forest,0.52,0.78);let p=theatre0==='nordic'?0.12+fz*0.85:theatre0==='north'?0.04+fz*0.95:theatre0==='far'?0.03+fz*0.7:theatre0==='israel'?0.03+fz*0.85:0.02+fz*0.15;
+    if(hs(i,j,3)>p)continue;const y=terrainH(x,z);if(y<2||R.isWater(x,z)||(Math.abs(z)<400&&Math.abs(x)<1600)||Math.hypot(x+150,z-380)<900||(theatre0==='north'&&y>1500)||(theatre0==='nordic'&&y>(R.THEATRE.snow||700)*0.8))continue;
     if(theatre0==='israel'){const q=isrCol(x,z,y,0.5);if(q[1]<q[0]*0.8&&hs(i,j,4)>0.15)continue;}
     const desert=theatre0==='south'||theatre0==='israel'&&y<0,h=desert?2.5+hs(i,j,5)*2:8+hs(i,j,5)*9;d.position.set(x,y+h*0.5,z);d.scale.set(h*(desert?0.9:0.5),h*(desert?0.32:0.62),h*(desert?0.9:0.5));d.rotation.set(0,hs(i,j,6)*7,0);d.updateMatrix();T0.m.setMatrixAt(n,d.matrix);
     const g=hs(i,j,7)*0.06;c.setRGB(desert?0.4:0.13+g,desert?0.4:0.2+g,desert?0.26:0.09+g*0.5);T0.m.setColorAt(n,c);n++;}
@@ -4523,7 +4641,7 @@ function doVoice(c){const p=W.player;
   else act(c);}
 function listen(){if(!voice.ok||voice.busy||state!=='fly'||opts.voice==='off')return;voice.busy=true;$('micBtn').dataset.on='1';
   if(window.HFNative&&window.HFNative.listen){try{window.HFNative.listen();}catch(e){voice.busy=false;$('micBtn').dataset.on='';}return;}
-  const r=new SRec();r.lang='he-IL';r.interimResults=false;r.maxAlternatives=3;
+  const r=new SRec();r.lang=R.GLOBAL?'en-US':'he-IL';r.interimResults=false;r.maxAlternatives=3;
   r.onresult=e=>{const res=e.results[e.results.length-1];heard([...res].map(a=>a.transcript));};
   r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){toast('אין הרשאה למיקרופון. אפשר לאשר בהגדרות הדפדפן.');opts.voice='off';applyOpts();}};
   r.onend=()=>{voice.busy=false;voice.rec=null;$('micBtn').dataset.on='';if(opts.voice==='always'&&state==='fly')setTimeout(listen,250);};
@@ -4536,8 +4654,8 @@ const radioQ=[];let radioT=0;
 const NAT=window.HFNative||null;
 const Voice={v:null,busy:false,t:0,api:!!NAT||typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined'};
 window.__hfSpoke=()=>{if(Voice.busy){Voice.busy=false;squelch();}};
-function pickVoice(){let vs=[];try{if(NAT){if(NAT.hasVoice())vs=[{name:'Android',lang:'he-IL'}];}else if(Voice.api)vs=speechSynthesis.getVoices();}catch(e){}
-  Voice.v=vs.find(v=>/^(he|iw)/i.test(v.lang))||null;
+function pickVoice(){let vs=[];try{if(NAT){if(NAT.hasVoice())vs=[{name:'Android',lang:R.GLOBAL?'en-US':'he-IL'}];}else if(Voice.api)vs=speechSynthesis.getVoices();}catch(e){}
+  Voice.v=(R.GLOBAL?vs.find(v=>/^en-(US|GB)/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang)):vs.find(v=>/^(he|iw)/i.test(v.lang)))||null;
   $('voiceState').textContent=!Voice.api?'הדפדפן הזה לא תומך בהקראה.':Voice.v?'נמצא קול עברי: '+Voice.v.name:'לא נמצא קול עברי במכשיר הזה. הדיווחים יוצגו בכתב.';}
 if(NAT){pickVoice();setTimeout(pickVoice,2500);}else if(Voice.api){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice);}catch(e){}}else pickVoice();
 function squelch(){const ac=Snd.ac;if(!ac||muted)return;const b=ac.createBufferSource();b.buffer=Snd.noise;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=2600;const g=ac.createGain();g.gain.value=0.12;b.connect(f);f.connect(g);g.connect(Snd.master);b.start();b.stop(ac.currentTime+0.07);}
@@ -4879,7 +4997,7 @@ function openBrief(n=camp.n){camp.n=n;const c=readCamp(n),st=CL(n)[c.i];let pl=R
   opts.mission=st.id;if(st.foe)opts.foe=st.foe;applyOpts();
   $('bStage').textContent=`${n===2?'מערכה מעבר לים':n===3?'קבוצת הנושאת':'מערכה'} · שלב ${c.i+1} מתוך ${CL(n).length}`;$('bTitle').textContent=st.t;$('bText').textContent=st.b(c);$('bGoals').innerHTML=st.g.map(x=>`<li>${x}</li>`).join('');
   $('bFleet').hidden=n!==2;$('bFleet').textContent=n===2?fleetLine(c)+(c.rep&&c.jets-c.rep<=0?' · אין מטוס אחר: טסים במטוס הפגוע.':''):'';
-  $('bPlane').textContent=pl.name+' · '+{south:'זירת הדרום',north:'זירת הצפון',far:'הזירה הרחוקה',israel:'מפת ישראל'}[opts.theatre];const air=st.id==='duel'||st.id==='escort';$('bCold').hidden=air||!!pl.carrier;$('bGo').textContent=air?'לאוויר':pl.carrier?'שיגור מהנושאת':'המראה מהמסלול';
+  $('bPlane').textContent=pl.name+' · '+(R.GLOBAL?R.globalHome(opts.plane).place:{south:'זירת הדרום',north:'זירת הצפון',far:'הזירה הרחוקה',israel:'מפת ישראל'}[opts.theatre]);const air=st.id==='duel'||st.id==='escort';$('bCold').hidden=air||!!pl.carrier;$('bGo').textContent=air?'לאוויר':pl.carrier?'שיגור מהנושאת':'המראה מהמסלול';
   show('brief',true);
   requestAnimationFrame(()=>{const cv=$('bMap'),r=cv.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);cv.width=r.width*d;cv.height=r.height*d;
     const BW=new R.World(Object.assign({start:'air',plane:opts.plane,mission:st.id,foe:st.foe},(camp.on=true,campOpts()))),sW=W,sc=ctx,sv=vw,sh=vh,su=u;camp.on=false;
@@ -4941,7 +5059,7 @@ function judge(){newAch.length=0;const s=W.stats,o=W.over,p=W.player,L=readLog()
 // (signed in at pass.hania360.com; the cookie is shared across hania360.com).
 const HP_MISSIONS=['train','strike','intercept','duel','csar','convoy','sead','escort','recon','tanker','stealth','naval','cas','low'];
 function hpCsrf(){const c=document.cookie.split(';').map(x=>x.trim()).find(x=>x.startsWith('hp_csrf='));return c?c.slice(8):'';}
-function hpAward(){const el=$('dPts');if(!el)return;el.hidden=true;el.textContent='';
+function hpAward(){const el=$('dPts');if(!el)return;el.hidden=true;el.textContent='';if(R.GLOBAL)return;
   if(!/(^|\.)hania360\.com$/.test(location.hostname)||!W.over.win||!HP_MISSIONS.includes(W.missionId))return;
   const csrf=hpCsrf();
   if(!csrf){el.innerHTML='כל משימה ראשונה שמנצחים שווה 10 נקודות Hania. <a href="https://pass.hania360.com/?return='+encodeURIComponent(location.href)+'">כניסה ל־Hania360</a>';el.hidden=false;return;}
@@ -5666,6 +5784,11 @@ const STN={F15I:[['WTL','קצה כנף שמאל',36,128,['aa','py','amr','none']
   F35C:[['BL','תא חימוש שמאל',138,110,['mix','amr2','ag2']],['BR','תא חימוש ימין',182,110,['mix','amr2','ag2']]],
   F15C:[['WL','כנף שמאל',80,120,['py2','py2t','none']],['FUS','גוף',160,96,['amr4','amr2','none']],['CL','מרכז',160,136,['none','tank']],['WR','כנף ימין',240,120,['py2','py2t','none']]],
   M346:[['TL','קצה כנף שמאל',44,130,['py','none']],['TR','קצה כנף ימין',276,130,['py','none']]]};
+/* the canard deltas of the world edition: tips, wings, the belly of the twin-engine pair and a centre tank */
+STN.RAFALE=STN.TYPHOON=[['TL','קצה כנף שמאל',40,132,['py','none']],['OL','כנף חיצונית שמאל',76,124,['amr','py','none']],['IL','כנף פנימית שמאל',118,112,['ag','tank','none']],['FL','גוף',146,100,['amr','none']],
+  ['CL','מרכז',160,132,['none','tank']],['FR','גוף',174,100,['amr','none']],['IR','כנף פנימית ימין',202,112,['ag','tank','none']],['OR','כנף חיצונית ימין',244,124,['amr','py','none']],['TR','קצה כנף ימין',280,132,['py','none']]];
+STN.GRIPEN=[['TL','קצה כנף שמאל',44,132,['py','none']],['OL','כנף חיצונית שמאל',80,124,['amr','py','none']],['IL','כנף פנימית שמאל',120,112,['ag','tank','none']],['CL','מרכז',160,132,['none','tank']],
+  ['IR','כנף פנימית ימין',200,112,['ag','tank','none']],['OR','כנף חיצונית ימין',240,124,['amr','py','none']],['TR','קצה כנף ימין',276,132,['py','none']]];
 function agPer(pl,m){if(m==='sead'||m==='naval')return 1;const b=opts.bomb;if(pl.internal)return b==='jdam'?1:4;return b==='lgb'?2:b==='sdb'?4:1;}
 function readLoad(){try{return JSON.parse(localStorage.getItem('haniaflight-load')||'{}');}catch(e){return{};}}
 function loadSel(type){const L=readLoad()[type]||{};return(STN[type]||[]).map(s=>L[s[0]]&&s[4].includes(L[s[0]])?L[s[0]]:s[4][0]);}
@@ -5704,7 +5827,8 @@ const ICO={fly:'<path d="M2 14l20-6-6 12-3-5z"/><path d="M13 15l-3 4"/>',camp:'<
   flag:'<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>',team:'<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20c1-3 3-5 6-5s5 2 6 5M12 20c1-3 2-5 4-5 3 0 5 2 6 5"/>'};
 const svgI=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]||''}</svg>`;
 const MMETA={flyover:['flag','מטס מעל הקהל · חדש'],strike:['tgt','תקיפה בעומק'],intercept:['shield','יירוט'],sead:['radar','השמדת נ"מ'],convoy:['road','ציד שיירות'],escort:['wing','ליווי מבנה'],csar:['cross','הגנה על חילוץ'],cas:['helmet','סיוע לכוחות'],low:['low','מתחת למכ"ם'],recon:['cam','מעבר צילום'],stealth:['ghost','ציד כטב"ם'],naval:['ship','תקיפת ספינות'],duel:['duel','אחד על אחד'],tanker:['fuel','מתדלק באוויר'],train:['book','שיעורים']};
-const PMETA={F15I:['רעם','תקיפה ועליונות'],F16I:['סופה','רב־משימתי'],F35I:['אדיר','חמקן'],F35C:['ברק','מנושאת'],F15C:['בז','עליונות אווירית'],M346:['לביא','הדרכה']};
+const PMETA=R.GLOBAL?{F15I:['USA','strike'],F16I:['USA','multirole'],F35I:['Norway','stealth'],F35C:['US Navy','carrier'],F15C:['Japan','air superiority'],M346:['Italy','trainer'],RAFALE:['France','multirole'],TYPHOON:['UK','multirole'],GRIPEN:['Sweden','light fighter']}
+  :{F15I:['רעם','תקיפה ועליונות'],F16I:['סופה','רב־משימתי'],F35I:['אדיר','חמקן'],F35C:['ברק','מנושאת'],F15C:['בז','עליונות אווירית'],M346:['לביא','הדרכה']};
 const THN={south:'דרום',north:'צפון',far:'רחוק',israel:'ישראל'};
 function menuDeco(){if(menuDeco.done)return;menuDeco.done=true;
   for(const b of document.querySelectorAll('#tabs button'))b.innerHTML=svgI(b.dataset.tab)+`<span>${b.textContent}</span>`;
@@ -5713,12 +5837,12 @@ function menuDeco(){if(menuDeco.done)return;menuDeco.done=true;
   for(const b of ms.querySelectorAll('button')){const m=MMETA[b.dataset.val]||['tgt',''];b.innerHTML=svgI(m[0])+`<span><b>${b.textContent}</b><small>${m[1]}</small></span>`;}
   const ps=$('pF15').parentNode;ps.classList.add('cards','planes');rowH(ps,'מטוס','');
   for(const b of ps.querySelectorAll('button')){const v=b.dataset.val,m=PMETA[v]||['',''],nm=b.textContent.split(' ')[0];b.innerHTML=`<img src="img/planes/${v}.webp" alt="" loading="lazy" onerror="this.remove()"><span><b dir="ltr">${nm}</b><small>${m[0]} · ${m[1]}</small></span>`;}
-  const th=document.querySelector('[data-opt="theatre"]');if(th){th.parentNode.classList.add('chips');rowH(th.parentNode,'זירה','');}
+  const th=document.querySelector('[data-opt="theatre"]');if(th){th.parentNode.classList.add('chips');rowH(th.parentNode,'זירה','');if(R.GLOBAL){th.parentNode.hidden=true;th.parentNode.previousElementSibling.hidden=true;}}
   $('mpBtn').innerHTML=svgI('team')+'<span>משחק עם חברים</span>';}
 function goDeco(){const air=$('startAir').classList.contains('go'),g=air?$('startAir'):$('startRwy');
   for(const b of[$('startAir'),$('startRwy')])if(b!==g&&b.querySelector('b'))b.textContent=b.dataset.lbl||b.textContent;
   const lbl=g.querySelector('b')?g.dataset.lbl:g.textContent;g.dataset.lbl=lbl;const pl=R.PLANES[opts.plane],pm=PMETA[opts.plane]||[''];
-  g.innerHTML=`<b>טוס עכשיו</b><small>${[MNAME[opts.mission],pm[0]||pl.name,THN[opts.theatre],lbl==='המראה מהמסלול'?'':lbl].filter(Boolean).join(' · ')}</small>`;
+  g.innerHTML=`<b>טוס עכשיו</b><small>${[MNAME[opts.mission],R.GLOBAL?pl.name:pm[0]||pl.name,R.GLOBAL?R.globalHome(opts.plane).place:THN[opts.theatre],lbl==='המראה מהמסלול'?'':lbl].filter(Boolean).join(' · ')}</small>`;
   const ld=[...document.querySelectorAll('#loadout dd')].slice(0,2).map(d=>d.textContent.replace(/\s+/g,' ').trim());
   $('heroRd').innerHTML=[pl.name.split(' ')[0],(pl.unit||'').split('·')[0].trim()].filter(Boolean).map(x=>`<div>${x}</div>`).join('');
   $('heroRd2').innerHTML=ld.map(x=>`<div>${x}</div>`).join('');}
@@ -5733,7 +5857,8 @@ showCamp();showDaily();showAch();showRecs();{const B=readBest(),k=opts.mission+(
   try{menuDeco();goDeco();}catch(e){console.warn('menuDeco',e);}
   try{localStorage.setItem('haniaflight-opts',JSON.stringify(opts));}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('[data-opt]');if(b&&MP.live)setTimeout(()=>{mpg.sendRoom();MP.send({t:'me',plane:opts.plane,call:readPilot().call||'',team:mpg.myTeam()},true);mpUi.room();},0);});
-for(const b of document.querySelectorAll('[data-opt]'))b.onclick=()=>{const prevBase=opts.isrBase;opts[b.dataset.opt]=b.dataset.val;if(b.dataset.opt==='q')try{localStorage.setItem('haniaflight-qset','1');}catch(e){}if(b.dataset.opt==='theatre'&&b.dataset.val!==theatre0||b.dataset.opt==='isrBase'&&theatre0==='israel'&&b.dataset.val!==prevBase){try{localStorage.setItem('haniaflight-opts',JSON.stringify(opts));}catch(e){}$('loadText')&&($('loading').hidden=false,$('loadText').textContent='טוען את הזירה…');location.reload();return;}if(b.dataset.opt==='tilt'&&b.dataset.val==='on')tiltOn(true);applyOpts();};if(opts.tilt==='on')tiltOn(false);
+for(const b of document.querySelectorAll('[data-opt]'))b.onclick=()=>{const prevBase=opts.isrBase;opts[b.dataset.opt]=b.dataset.val;if(b.dataset.opt==='q')try{localStorage.setItem('haniaflight-qset','1');}catch(e){}if(R.GLOBAL&&b.dataset.opt==='plane'&&R.globalHome(b.dataset.val).base!==R.THEATRE.base){opts.theatre=R.globalHome(b.dataset.val).th;try{localStorage.setItem('haniaflight-opts',JSON.stringify(opts));}catch(e){}$('loadText')&&($('loading').hidden=false,$('loadText').textContent='טוען את הזירה…');location.reload();return;}
+  if(b.dataset.opt==='theatre'&&b.dataset.val!==theatre0||b.dataset.opt==='isrBase'&&theatre0==='israel'&&b.dataset.val!==prevBase){try{localStorage.setItem('haniaflight-opts',JSON.stringify(opts));}catch(e){}$('loadText')&&($('loading').hidden=false,$('loadText').textContent='טוען את הזירה…');location.reload();return;}if(b.dataset.opt==='tilt'&&b.dataset.val==='on')tiltOn(true);applyOpts();};if(opts.tilt==='on')tiltOn(false);
 /* Android back button, called by the app shell: pause a flight, resume from pause, otherwise let the app close */
 window.__hfBack=()=>{if(state==='fly'){pause();return true;}if(state==='pause'){resume();return true;}if(state==='debrief'){toMenu();return true;}return false;};
 /* on Android the native app opens faster than a browser-installed one, so offer that instead */

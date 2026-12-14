@@ -112,7 +112,8 @@ function buildF15HD(o){const G=new T.Group(),ud=G.userData,M=hdm(),sk=skin(o.cam
   if(o.scale)G.scale.setScalar(o.scale);return hdFinish(G,o);}
 
 /* F-16I Sufa: chin intake, bubble canopy, big dorsal spine and conformal tanks */
-function buildF16HD(){const G=new T.Group(),ud=G.userData,M=hdm(),body=stdMat({map:skin('desert'),roughness:0.62,metalness:0.12});ud.ab=[];ud.bombs=[];ud.aams=[];
+/* o.single: the one-seat F-16C of the world edition, grey, with no spine and no back seat */
+function buildF16HD(o){o=o||{};const G=new T.Group(),ud=G.userData,M=hdm(),body=stdMat({map:skin(o.skin||'desert'),roughness:0.62,metalness:0.12});ud.ab=[];ud.bombs=[];ud.aams=[];
   const fwd=[[-7.5,0.02,0.02,0.02,0],[-7.0,0.24,0.24,0.24,0],[-6.2,0.42,0.42,0.42,0],[-5.2,0.56,0.6,0.55,0.03],[-4.2,0.66,0.72,0.62,0.06],[-3.2,0.74,0.8,0.68,0.08],[-2.2,0.82,0.84,0.72,0.08]].map(([z,w,ht,hb,y])=>({z,w,ht,hb,y,n:2.2}));
   const nose=new T.Mesh(outward(loftGeo(fwd.slice(0,4),26)),M.radome),front=new T.Mesh(outward(loftGeo(fwd.slice(3),26)),body);G.add(nose,front);
   const aft=[[-2.6,0.8,0.84,0.72,0.08,2.3],[-0.8,1.05,0.95,0.66,0.06,2.6],[1.5,1.08,1.0,0.62,0.02,2.8],[4.0,1.0,0.9,0.62,0,2.6],[6.0,0.78,0.72,0.62,0,2.3],[7.4,0.66,0.6,0.6,0,2]].map(([z,w,ht,hb,y,n])=>({z,w,ht,hb,y,n}));
@@ -121,7 +122,7 @@ function buildF16HD(){const G=new T.Group(),ud=G.userData,M=hdm(),body=stdMat({m
   const it=[[-3.15,0.62,0.4,0.42,-0.86],[-1.6,0.66,0.42,0.42,-0.8],[0.6,0.6,0.35,0.36,-0.62],[2.0,0.4,0.2,0.2,-0.45]].map(([z,w,ht,hb,y])=>({z,w,ht,hb,y,n:3}));G.add(new T.Mesh(outward(loftGeo(it,22)),body));
   const mo=part(new T.CircleGeometry(1,22),M.dark,0,-0.86,-3.14,G);mo.scale.set(0.58,0.37,1);mo.rotation.y=Math.PI;
   /* dorsal spine of the two-seater, and the conformal tanks */
-  G.add(new T.Mesh(outward(loftGeo([[-2.4,0.05,0.02,0.02],[-1.4,0.36,0.32,0.05],[3.5,0.36,0.34,0.05],[6.2,0.05,0.04,0.02]].map(([z,w,ht,hb])=>({z,w,ht,hb,y:0.92,n:2.4})),18)),body));
+  if(!o.single)G.add(new T.Mesh(outward(loftGeo([[-2.4,0.05,0.02,0.02],[-1.4,0.36,0.32,0.05],[3.5,0.36,0.34,0.05],[6.2,0.05,0.04,0.02]].map(([z,w,ht,hb])=>({z,w,ht,hb,y:0.92,n:2.4})),18)),body));
   hdNozzle(G,0,0,7.95,0.6,1.0,ud);
   for(const s of[-1,1]){
     G.add(new T.Mesh(outward(loftGeo([[-0.6,0.1,0.18,0.1],[0.4,0.3,0.42,0.22],[4.2,0.3,0.4,0.22],[5.2,0.08,0.14,0.08]].map(([z,w,ht,hb])=>({x:s*1.0,z,w,ht,hb,y:0.45,n:3})),18)),body));
@@ -139,7 +140,7 @@ function buildF16HD(){const G=new T.Group(),ud=G.userData,M=hdm(),body=stdMat({m
   ud.bombs.sort((a,b)=>Math.abs(b.position.x)-Math.abs(a.position.x));
   const fn=outward(foilGeo({span:0.85,x:0,le:3.6,te:7.2,t:0.045},{span:3.55,x:0,le:6.3,te:7.5,t:0.035},true));G.add(new T.Mesh(fn,body));part(new T.PlaneGeometry(0.8,0.4),tailNo('412'),0.08,1.6,6.2,G).rotation.y=Math.PI/2;
   const can=part(new T.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI/2),M.gold,0,0.78,-3.6,G);can.scale.set(0.52,0.58,2.5);can.renderOrder=3;const fr=part(new T.TorusGeometry(0.5,0.03,6,20,Math.PI),M.dark,0,0.78,-3.0,G);G.userData.fr=fr;
-  ud.front=[nose,front,can,fr,...hdPilot(G,-4.3,0.98),...hdPilot(G,-3.1,1.02)];
+  ud.front=o.single?[nose,front,can,fr,...hdPilot(G,-4.0,0.98)]:[nose,front,can,fr,...hdPilot(G,-4.3,0.98),...hdPilot(G,-3.1,1.02)];
   ud.sb=new T.Group();G.add(ud.sb);
   dressJet(G,{tip:[4.75,0.15,3.3],nose:-7.5,spine:1.1,spineZ:2.0,noz:[],player:true,tanks:[[-2.4,-0.62,1.7,4.6,0.36],[2.4,-0.62,1.7,4.6,0.36]],fins:[[-0.06,2.6,6.6,-Math.PI/2],[0.06,2.6,6.6,Math.PI/2]]});
   ud.gear=new T.Group();G.add(ud.gear);hdGearLeg(ud.gear,0,-4.2,-0.75,0.82,0.33,0.2,false);hdGearLeg(ud.gear,-1.2,1.3,-0.5,1.05,0.36,0.24,false);hdGearLeg(ud.gear,1.2,1.3,-0.5,1.05,0.36,0.24,false);
@@ -195,7 +196,7 @@ function buildM346HD(){const G=new T.Group(),ud=G.userData,M=hdm(),body=stdMat({
     part(new T.SphereGeometry(0.08,8,6),new T.MeshBasicMaterial({color:s<0?0xff3030:0x30ff60}),s*4.8,0.16,3.05,G);}
   /* fin with the tiger stripes and the squadron number */
   const fn=outward(foilGeo({span:0.45,x:0,le:2.4,te:5.5,t:0.05},{span:2.75,x:0,le:4.6,te:5.75,t:0.04},true));G.add(new T.Mesh(fn,body));
-  for(const s of[-1,1]){const d=part(new T.PlaneGeometry(1.5,0.75),tigerTex(),s*0.075,2.3,5.05,G);d.rotation.y=s*Math.PI/2;}
+  if(!R.GLOBAL)for(const s of[-1,1]){const d=part(new T.PlaneGeometry(1.5,0.75),tigerTex(),s*0.075,2.3,5.05,G);d.rotation.y=s*Math.PI/2;}
   part(new T.PlaneGeometry(0.7,0.35),tailNo('612'),0.07,1.2,4.9,G).rotation.y=Math.PI/2;
   /* long canopy over two seats, the rear one higher */
   const can=part(new T.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI/2),M.glass,0,0.6,-3.05,G);can.scale.set(0.5,0.62,2.25);can.renderOrder=3;
@@ -339,11 +340,62 @@ function updCockpit(dt,p,W,cu){if(!cu.gauges)return;ckT+=dt;
   if(cu.rain.material.opacity>0.01){cu.rain.material.map.offset.y+=dt*(0.05+p.V/400);cu.rain.material.map.offset.x+=dt*0.01;}}
 
 /* ================= moving parts outside: ailerons or flaperons, flaps, rudders, an opening canopy and a boarding ladder ================= */
+/* The world edition's canard deltas: Typhoon, Rafale and Gripen, from one builder shaped by a table.
+   L nose and tail, f fuselage half-width and height, wing root and tip chords at their span, canard, engines, intakes and fin. */
+const DELTA={
+  TYPHOON:{L:[-8.0,7.4],f:[0.92,0.86,0.66],span:5.47,root:[0.9,-1.6,5.5],tip:[5.47,4.6,5.2],can:{z:-4.6,y:0.05,s0:0.62,s1:2.05,le:-0.55,te:0.5},twin:0.52,nr:0.46,intake:'chin',fin:[0.7,2.6,6.9,3.3,6.4,7.2],can0:[-4.75,0.92],no:'ZK-342'},
+  RAFALE:{L:[-7.7,7.2],f:[0.9,0.84,0.64],span:5.45,root:[0.9,-1.2,5.4],tip:[5.45,4.4,5.1],can:{z:-2.0,y:0.42,s0:0.95,s1:2.15,le:-0.55,te:0.45},twin:0.5,nr:0.44,intake:'side',fin:[0.75,2.9,6.8,3.0,6.2,7.1],can0:[-4.5,0.9],no:'4-GC'},
+  GRIPEN:{L:[-7.1,6.9],f:[0.78,0.76,0.6],span:4.2,root:[0.8,-0.7,5.0],tip:[4.2,3.6,4.75],can:{z:-1.9,y:0.36,s0:0.82,s1:1.95,le:-0.5,te:0.4},twin:0,nr:0.5,intake:'side',fin:[0.68,2.6,6.4,2.9,5.6,6.8],can0:[-4.1,0.86],no:'39-212'}};
+function buildDeltaHD(type){const D=DELTA[type],G=new T.Group(),ud=G.userData,M=hdm(),body=stdMat({map:skin('gray'),roughness:0.6,metalness:0.12});ud.ab=[];ud.bombs=[];ud.aams=[];
+  const [z0,z1]=D.L,[fw,fh,fb]=D.f;
+  const fwd=[[z0,0.02,0.02,0.02,0],[z0+0.6,0.24,0.24,0.22,0],[z0+1.5,0.44,0.44,0.4,0],[z0+2.6,0.62,0.62,0.52,0.03],[z0+3.7,0.74,0.74,0.6,0.05],[z0+4.9,fw*0.9,fh,fb,0.06]].map(([z,w,ht,hb,y])=>({z,w,ht,hb,y,n:2.2}));
+  const nose=new T.Mesh(outward(loftGeo(fwd.slice(0,3),26)),M.radome),front=new T.Mesh(outward(loftGeo(fwd.slice(2),26)),body);G.add(nose,front);
+  const w2=D.twin?fw*1.25:fw;
+  const aft=[[z0+4.7,fw*0.9,fh,fb,0.06,2.2],[z0+6.6,fw*1.08,fh*1.02,fb,0.04,2.5],[0.8,w2*1.12,fh*0.98,fb,0.02,2.8],[3.8,w2*1.06,fh*0.9,fb,0,2.7],[z1-1.4,D.twin?w2:fw*0.82,fh*0.78,fb*0.95,0,2.4],[z1,D.twin?w2*0.95:fw*0.72,fh*0.7,fb*0.9,0,2.1]].map(([z,w,ht,hb,y,n])=>({z,w,ht,hb,y,n}));
+  G.add(new T.Mesh(outward(loftGeo(aft,30)),body));
+  if(D.twin)for(const s of[-1,1])hdNozzle(G,s*D.twin,0,z1+0.5,D.nr,0.95,ud);else hdNozzle(G,0,0,z1+0.5,D.nr,1.0,ud);
+  /* the intakes: the Typhoon's smiling chin, or a pair at the sides under the canopy */
+  if(D.intake==='chin'){const it=[[-3.0,0.78,0.42,0.42,-0.86],[-1.4,0.8,0.44,0.44,-0.8],[0.8,0.66,0.36,0.36,-0.62],[2.2,0.42,0.2,0.2,-0.45]].map(([z,w,ht,hb,y])=>({z,w,ht,hb,y,n:3}));G.add(new T.Mesh(outward(loftGeo(it,22)),body));
+    const mo=part(new T.CircleGeometry(1,22),M.dark,0,-0.86,-2.99,G);mo.scale.set(0.72,0.36,1);mo.rotation.y=Math.PI;}
+  else for(const s of[-1,1]){const x=fw*0.95,it=[[-3.4,0.3,0.4,0.4],[-2.2,0.36,0.44,0.42],[0.2,0.32,0.38,0.38],[1.6,0.1,0.12,0.12]].map(([z,w,ht,hb])=>({x:s*x,z,w,ht,hb,y:-0.1,n:2.6}));G.add(new T.Mesh(outward(loftGeo(it,18)),body));
+    const mo=part(new T.CircleGeometry(1,18),M.dark,s*x,-0.1,-3.39,G);mo.scale.set(0.3,0.4,1);mo.rotation.y=Math.PI;}
+  for(const s of[-1,1]){
+    const [r0,le0,te0]=D.root,[r1,le1,te1]=D.tip;
+    const wg=outward(foilGeo({span:r0,y:0.02,le:le0,te:te0,t:0.045},{span:r1,y:0.0,le:le1,te:te1,t:0.03}));G.add(new T.Mesh(s>0?wg:mirX(wg),body));
+    /* the canards turn with the stick, like the tailplanes of the other jets */
+    const C=D.can,cg=outward(foilGeo({span:C.s0,y:0,le:C.le,te:C.te+0.25,t:0.035},{span:C.s1,y:0,le:C.le+0.55,te:C.te,t:0.025})),ch=new T.Group();ch.position.set(0,C.y,C.z);ch.add(new T.Mesh(s>0?cg:mirX(cg),body));G.add(ch);(ud.stabs=ud.stabs||[]).push({h:ch,side:s});
+    const rd=part(new T.CircleGeometry(0.6,24),new T.MeshLambertMaterial({map:roundel,polygonOffset:true,polygonOffsetFactor:-4}),s*(r0+r1)*0.55,0.06,(te0+te1)/2-0.9,G);rd.rotation.x=-Math.PI/2;
+    /* stores: a short-range missile on the wing tip, a long-range one under the wing, bombs on the inner pylons */
+    part(new T.BoxGeometry(0.09,0.1,2.2),M.dark,s*(r1-0.05),0.0,te1-1.3,G);
+    const py=hdMissile(2.9,0.08,M.white,true);py.position.set(s*(r1+0.02),0.02,te1-1.3);py.userData.k='python';py.userData.th=s<0?0:1;G.add(py);ud.aams.push(py);
+    const xm=r0+(r1-r0)*0.55,zm=le0+(le1-le0)*0.55+1.6;part(new T.BoxGeometry(0.1,0.28,1.6),M.dark,s*xm,-0.16,zm,G);
+    const a=hdMissile(3.65,0.09,M.white);a.position.set(s*xm,-0.42,zm);a.userData.k='aim120';a.userData.th=s<0?0:1;G.add(a);ud.aams.push(a);
+    if(D.twin){const b2=hdMissile(3.65,0.09,M.white);b2.position.set(s*(w2*0.75),-fb-0.12,1.2);b2.userData.k='aim120';b2.userData.th=s<0?2:3;G.add(b2);ud.aams.push(b2);}
+    const xb=r0+(r1-r0)*0.22,zb=le0+(le1-le0)*0.22+1.8;part(new T.BoxGeometry(0.12,0.3,1.7),M.dark,s*xb,-0.14,zb,G);const b=hdBomb(3.0,0.22);b.position.set(s*xb,-0.5,zb);G.add(b);ud.bombs.push(b);
+    if(D.twin){const xb2=r0+(r1-r0)*0.4,zb2=le0+(le1-le0)*0.4+1.7;part(new T.BoxGeometry(0.12,0.3,1.6),M.dark,s*xb2,-0.14,zb2,G);const b3=hdBomb(3.0,0.22);b3.position.set(s*xb2,-0.5,zb2);G.add(b3);ud.bombs.push(b3);}
+    part(new T.SphereGeometry(0.09,8,6),new T.MeshBasicMaterial({color:s<0?0xff3030:0x30ff60}),s*(r1-0.1),0.08,te1-0.2,G);}
+  ud.bombs.sort((a,b)=>Math.abs(b.position.x)-Math.abs(a.position.x));
+  /* one swept fin, with the jet's number on it */
+  const F=D.fin,fn=outward(foilGeo({span:F[0],x:0,le:F[1],te:F[2],t:0.045},{span:F[3],x:0,le:F[4],te:F[5],t:0.035},true));G.add(new T.Mesh(fn,body));
+  part(new T.PlaneGeometry(1.0,0.4),tailNo(D.no),0.07,F[0]+0.9,(F[1]+F[2])/2+0.6,G).rotation.y=Math.PI/2;
+  const [cz,cy]=D.can0,can=part(new T.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI/2),M.glass,0,cy*0.86,cz,G);can.scale.set(0.5,0.52,1.9);can.renderOrder=3;
+  const fr=part(new T.TorusGeometry(0.48,0.03,6,20,Math.PI),M.dark,0,cy*0.86,cz+0.9,G);G.userData.fr=fr;
+  G.add(new T.Mesh(outward(loftGeo([[cz+1.4,0.05,0.02,0.02],[cz+2.4,0.34,0.3,0.05],[3.0,0.3,0.26,0.05],[5.4,0.05,0.04,0.02]].map(([z,w,ht,hb])=>({z,w,ht,hb,y:fh*0.92,n:2.4})),18)),body));
+  ud.front=[nose,front,can,fr,...hdPilot(G,cz-0.2,cy*0.96)];
+  ud.sb=new T.Group();G.add(ud.sb);
+  dressJet(G,{tip:[D.tip[0]-0.1,0.08,D.tip[2]-0.2],nose:z0,spine:fh+0.2,spineZ:2.0,noz:[],player:true,tanks:[[0,-fb-0.45,0.6,4.2,0.38]],fins:[[-0.06,F[0]+1.8,F[2]-0.3,-Math.PI/2],[0.06,F[0]+1.8,F[2]-0.3,Math.PI/2]]});
+  ud.gear=new T.Group();G.add(ud.gear);hdGearLeg(ud.gear,0,z0+3.0,-0.7,0.9,0.3,0.18,false);hdGearLeg(ud.gear,-1.25,1.6,-0.5,1.05,0.36,0.24,false);hdGearLeg(ud.gear,1.25,1.6,-0.5,1.05,0.36,0.24,false);
+  return hdFinish(G);}
+
 const CSPEC={F15:{w:[1.3,5.7,0.28,6.52,5.0,0.18],ail:[4.7,6.3],flap:[1.6,4.4],ch:0.55,fins:[[-1.82,0.7,8.9,4.0,9.3],[1.82,0.7,8.9,4.0,9.3]],ry:[0.35,0.85]},
   F16:{w:[0.9,3.9,0.06,4.75,3.4,0.06],ail:[1.0,3.7],flaperon:true,ch:0.5,fins:[[0,0.85,7.2,3.55,7.5]],ry:[0.3,0.9]},
   F35:{w:[1.4,5.6,0.12,5.35,4.4,0.12],ail:[1.7,4.7],flaperon:true,ch:0.55,fins:[]},
   F35C:{w:[1.4,5.8,0.12,6.55,4.5,0.12],ail:[4.7,6.4],flap:[1.7,4.5],ch:0.55,fins:[]},
-  M346:{w:[0.8,2.7,0.12,4.8,3.0,0.08],ail:[3.0,4.6],flap:[1.0,2.9],ch:0.42,fins:[[0,0.45,5.5,2.75,5.75]],ry:[0.3,0.85]}};
+  M346:{w:[0.8,2.7,0.12,4.8,3.0,0.08],ail:[3.0,4.6],flap:[1.0,2.9],ch:0.42,fins:[[0,0.45,5.5,2.75,5.75]],ry:[0.3,0.85]},
+  /* the deltas: elevons along the trailing edge, a rudder on the one fin */
+  TYPHOON:{w:[0.9,5.5,0.02,5.47,5.2,0.0],ail:[1.0,5.1],flaperon:true,ch:0.5,fins:[[0,0.7,6.9,3.3,7.2]],ry:[0.3,0.85]},
+  RAFALE:{w:[0.9,5.4,0.02,5.45,5.1,0.0],ail:[1.0,5.1],flaperon:true,ch:0.5,fins:[[0,0.75,6.8,3.0,7.1]],ry:[0.3,0.85]},
+  GRIPEN:{w:[0.8,5.0,0.02,4.2,4.75,0.0],ail:[0.9,3.9],flaperon:true,ch:0.45,fins:[[0,0.68,6.4,2.9,6.8]],ry:[0.3,0.85]}};
 function addMoving(G,key){const S=CSPEC[key],ud=G.userData;if(!S)return G;let body=null;G.traverse(o=>{if(!body&&o.isMesh&&o.material&&o.material.map&&o.material.map===(SKIN.desert||SKIN.gray||SKIN.ghost||SKIN.mig)&&o.material.map)body=o.material;});
   if(!body)G.traverse(o=>{if(!body&&o.isMesh&&o.material&&o.material.map)body=o.material;});const w=S.w,te=x=>w[1]+(w[4]-w[1])*(x-w[0])/(w[3]-w[0]),yy=x=>w[2]+(w[5]-w[2])*(x-w[0])/(w[3]-w[0]);
   const surf=(x0,x1,s,list)=>{const z0=te(x0),z1=te(x1),o=new T.Group(),h=new T.Group(),L=x1-x0;o.position.set(s*(x0+x1)/2,yy((x0+x1)/2)+0.005,(z0+z1)/2-S.ch);o.rotation.y=-s*Math.atan2(z1-z0,L);G.add(o);o.add(h);

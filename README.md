@@ -100,6 +100,7 @@ The game is a PWA: open the link, then use the in-game install button or the bro
 | `vendor/three.min.js` | three.js r128 (MIT), bundled so the app works offline. |
 | `manifest.webmanifest`, `icons/` | App name, icons and display mode for installation. |
 | `tests/` | Node scripts that exercise the core. |
+| `tools/build_global.py`, `global/en.json` | The English world edition for game portals: jets of several air forces, each flying from its own country, built into `global/dist/`. |
 | `data/israel-dem.bin`, `tools/terrain/` | Real heights of Israel (SRTM, 700 m grid) and the script and workflow that build them. |
 
 ## פיתוח / Develop
@@ -113,7 +114,11 @@ node tests/campaign.js [north]   # second theatre, SEAD, convoy, wingman, enemy 
 node tests/content.js            # all aircraft, stealth, air defence, training
 node tests/f16-and-duel.js       # F-16I performance and the air-combat mission
 node tests/systems.js            # cold start, switches, damage, radar modes, refuelling
+node tests/global.js             # the world edition: every jet takes off, the northern map, weapon names
+python3 tools/build_global.py --zip  # English world edition into global/dist/ and a portal upload zip
 ```
+
+The world edition reads the same `src/` files. Every Hebrew text in them needs an English line in `global/en.json`; the build stops and lists any that are missing.
 
 `index.html` and `sw.js` are generated. Edit the files in `src/` and rebuild.
 

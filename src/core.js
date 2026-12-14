@@ -39,6 +39,9 @@ function turbAt(pos,storm){let k=0;for(const c of CLOUDS){if(c.storm&&!storm)con
 const RWY={x1:-1350,x2:1350,half:30},PARK={x:-320,z:474};   /* inside a hardened shelter on the apron, facing north */
 /* two theatres share the code: the southern desert and a greener, steeper north with the target much closer */
 const THEATRE={id:'south',base:'חצרים',cap:[40000,0],ipOff:[-64000,-5000],migOff:[32000,9000],duelX:66000};
+/* the world edition (English, for game portals): other air forces' jets, each flown from a home that fits who flies it.
+   The page sets HF_GLOBAL before this file runs; the Hebrew site never does. */
+const GLOBAL=typeof HF_GLOBAL!=='undefined'&&!!HF_GLOBAL;
 /* the real map of Israel: SRTM heights (data/israel-dem.bin, built by tools/terrain/make_israel.py) on a 700 m grid,
    X east and Z south of Ramat David. The sea is west of 35.3E; east of it, ground below sea level is the Jordan rift. */
 const ISR={lat0:32.6653,lon0:35.1797,cell:700,nx:336,nz:665,dem:null};ISR.kx=111320*Math.cos(ISR.lat0*D2R);ISR.kz=110574;ISR.x0=(34.15-ISR.lon0)*ISR.kx;ISR.z0=-(33.65-ISR.lat0)*ISR.kz;ISR.seaX=(35.3-ISR.lon0)*ISR.kx;
@@ -46,7 +49,9 @@ ISR.bx=0;ISR.bz=0;ISR.seaX0=ISR.seaX;
 /* the map is centred on the home base chosen for the sortie: game X/Z are metres east/south of it */
 ISR.xy=(lat,lon)=>({x:(lon-ISR.lon0)*ISR.kx-ISR.bx,z:-(lat-ISR.lat0)*ISR.kz-ISR.bz});
 /* latitude and longitude of a point: real on the Israel map; on the other maps measured from the home base's real position */
-const LLO={south:[31.2333,34.6622],north:[32.6653,35.1797],far:[31.2083,35.0122]};
+const LLO={south:[31.2333,34.6622],north:[32.6653,35.1797],far:[31.2083,35.0122],nordic:[65.5436,22.1220]};
+/* the home base's name and real position, and the snow line where the map has one (the world edition names its own homes) */
+function setBase(name,lat,lon,snow){THEATRE.base=name;LLO[THEATRE.id]=[lat,lon];if(snow!=null)THEATRE.snow=snow;}
 function llOf(x,z){if(THEATRE.id==='israel')return ISR.ll(x,z);const o=LLO[THEATRE.id]||LLO.south,kx=111320*Math.cos(o[0]*D2R);return{lat:o[0]-z/110574,lon:o[1]+x/kx};}
 ISR.ll=(x,z)=>({lat:ISR.lat0-(z+ISR.bz)/ISR.kz,lon:ISR.lon0+(x+ISR.bx)/ISR.kx});
 /* the Air Force bases, with the rough heading of their main runway (the home base always uses the game's east-west runway) */
@@ -65,6 +70,9 @@ function setTheatre(id,dem,baseId){if(TER.h)return;
     const F=ISR.xy(clamp(B[2],31.7,32.9),34.4);ISR.fleet={x:Math.round(F.x),z:Math.round(F.z)};
     Object.assign(SITES.tgt,{x:Math.round(T.x),z:Math.round(T.z)});Object.assign(SITES.sam,{x:Math.round(S.x),z:Math.round(S.z)});
     for(const[n,s1,s2,w1,w2,h]of[['כנרת',32.70,32.91,35.51,35.66,-212],['ים המלח',31.33,31.79,35.37,35.61,-416]]){const a=ISR.xy(s2,w1),b=ISR.xy(s1,w2);LAKES.push({n,x1:a.x,z1:a.z,x2:b.x,z2:b.z,h});}return;}
+  /* the north of Europe: forest, lakes left by the ice and snow on the high ground, with the sea to the west */
+  if(id==='nordic'){Object.assign(THEATRE,{id:'nordic',base:'Kallax',cap:[38000,-6000],ipOff:[-52000,6000],migOff:[26000,-12000],duelX:62000,snow:700});
+    Object.assign(SITES.tgt,{x:112000,z:-14000});Object.assign(SITES.sam,{x:99000,z:-6000});return;}
   /* the far theatre: a long leg over open sea to a distant coast, out of reach without the tanker */
   if(id==='far'){Object.assign(THEATRE,{id:'far',base:'נבטים',cap:[70000,0],ipOff:[-52000,6000],migOff:[18000,10000],duelX:66000,tanker:[92000,-9000]});
     Object.assign(SITES.tgt,{x:212000,z:-8000});Object.assign(SITES.sam,{x:198000,z:4000});return;}
@@ -82,6 +90,11 @@ function rawH(x,z){
   if(THEATRE.id==='far'){const c1=14000+3500*(fbm(z/26000+4.3,2.5)*2-1),c2=168000+7000*(fbm(z/22000+1.3,7.5)*2-1),n=fbm(x/21000+13.1,z/21000+47.7),r=1-Math.abs(2*fbm(x/9000+61.3,z/9000+5.9)-1);
     if(x<(c1+c2)/2){const h=40+70*n+22*(fbm(x/2500,z/2500)-0.5);return lerp(h,-40,sstep(x-c1,-4000,500));}
     const e=sstep(x,c2+2000,c2+40000);let h=35+110*n+e*(300+1500*n*n*(0.4+r));h+=30*(fbm(x/2400+3,z/2400)-0.5)*(1+e*3);return lerp(-40,h,sstep(x-c2,-500,4500));}
+  if(THEATRE.id==='nordic'){const coast=-15000+6000*(fbm(z/18000+6.1,3.3)*2-1),d=x-coast,n=fbm(x/17000+21.1,z/17000+3.7),r=1-Math.abs(2*fbm(x/7000+41.3,z/7000+15.9)-1),e=sstep(x,25000,85000);
+    let h=25+140*n+e*(200+1400*n*n*(0.45+r));const rr=1-Math.abs(2*fbm(x/3800+4.4,z/3800+29.1)-1);h+=e*560*rr*rr*(0.3+n);h+=26*(fbm(x/2200+5,z/2200)-0.5)*(1+e*3);
+    /* lakes in the hollows, kept away from the airfield and the targets */
+    let ns=1;for(const k of['base','tgt','sam']){const s=SITES[k];ns=Math.min(ns,sstep(Math.hypot(x-s.x,z-s.z),3500,8000));}
+    h-=sstep(fbm(x/6500+71.3,z/6500+33.9),0.45,0.32)*(h+30)*ns*(1-e*0.7);return lerp(-40,h,sstep(d,-500,4500));}
   if(THEATRE.id==='north'){const coast=-11000+5200*(fbm(z/26000+8.3,1.5)*2-1),d=x-coast,n=fbm(x/19000+53.1,z/19000+17.7),r=1-Math.abs(2*fbm(x/8000+31.3,z/8000+25.9)-1),e=sstep(x,7000,52000),v=sstep(Math.abs(z+10000-x*0.2),2500,14000);
     let h=30+130*n+e*(250+1900*n*n*(0.45+r))*(0.25+0.75*v);const rr=1-Math.abs(2*fbm(x/4300+14.4,z/4300+39.1)-1);h+=e*700*rr*rr*(0.3+n)*(0.3+0.7*v);h+=36*(fbm(x/2300+9,z/2300)-0.5)*(1+e*3);
     return lerp(-40,h,sstep(d,-500,4500));}
@@ -121,6 +134,10 @@ const TYPES={
   M346:{name:'M-346',S:23.5,mEmpty:4800,fuelMax:1800,Tmil:56e3,Tab:56e3,CLa:4.3,aStall:30*D2R,CD0:0.021,K:0.12,nMax:8,gearH:1.7,pMax:3.6,rcs:3,hp:60,noAB:true,trainer:true},
   /* the carrier Lightning: a bigger wing for slow approaches, a stronger gear and a hook */
   F35C:{name:'F-35C',S:62.1,mEmpty:15800,fuelMax:8900,Tmil:125e3,Tab:191e3,CLa:3.9,aStall:32*D2R,CD0:0.0225,K:0.11,nMax:7.5,gearH:2.0,pMax:4.0,rcs:0.01,hp:90,engines:1,carrier:true},
+  /* the European canard deltas of the world edition */
+  RAFALE:{name:'Rafale',S:45.7,mEmpty:10300,fuelMax:4700,Tmil:100e3,Tab:150e3,CLa:3.5,aStall:30*D2R,CD0:0.022,K:0.12,nMax:9,gearH:2.0,pMax:4.6,rcs:2,hp:85},
+  TYPHOON:{name:'Typhoon',S:51.2,mEmpty:11000,fuelMax:5000,Tmil:120e3,Tab:180e3,CLa:3.6,aStall:30*D2R,CD0:0.021,K:0.115,nMax:9,gearH:2.0,pMax:4.6,rcs:2,hp:85},
+  GRIPEN:{name:'Gripen',S:30,mEmpty:6800,fuelMax:2400,Tmil:54e3,Tab:80.5e3,CLa:3.8,aStall:28*D2R,CD0:0.022,K:0.12,nMax:9,gearH:1.8,pMax:5.0,rcs:2,hp:70,engines:1},
   MIG29:{name:'MiG-29',S:38,mEmpty:11600,fuelMax:3400,Tmil:100e3,Tab:162e3,CLa:3.5,aStall:28*D2R,CD0:0.023,K:0.14,nMax:8.5,gearH:1.9,pMax:4.2,rcs:5,hp:60}};
 function clCurve(a,t){const s=a<0?-0.75:1,x=Math.abs(a),as=t.aStall,a1=as*0.75;let cl;
   if(x<=a1)cl=t.CLa*x;
@@ -253,8 +270,16 @@ const MSL={
   AIM120:{name:'AIM-120C',mass:157,burn:8,dv:1050,kd:6.5e-5,gmax:32,N:4,seeker:'arh',active:16000,gimbal:65*D2R,life:95,lethal:9,cl:9e-4},
   PYTHON5:{name:'PYTHON-5',mass:105,burn:4.5,dv:720,kd:1.3e-4,gmax:50,N:4.5,seeker:'ir',gimbal:90*D2R,life:40,lethal:8,cl:1.4e-3},
   DERBY:{name:'DERBY',mass:118,burn:7,dv:980,kd:6.5e-5,gmax:35,N:4,seeker:'arh',active:15000,gimbal:65*D2R,life:85,lethal:9,cl:9e-4},
+  AAM4:{name:'AAM-4',mass:222,burn:8,dv:1050,kd:6.5e-5,gmax:32,N:4,seeker:'arh',active:17000,gimbal:65*D2R,life:100,lethal:9,cl:9e-4},
+  AAM5:{name:'AAM-5',mass:95,burn:4.5,dv:720,kd:1.3e-4,gmax:50,N:4.5,seeker:'ir',gimbal:90*D2R,life:40,lethal:8,cl:1.4e-3},
   AIM120D:{name:'AIM-120D',mass:162,burn:9,dv:1130,kd:6.2e-5,gmax:32,N:4,seeker:'arh',active:19000,gimbal:65*D2R,life:110,lethal:9,cl:9e-4},
   PYTHON4:{name:'PYTHON-4',mass:105,burn:4.2,dv:680,kd:1.35e-4,gmax:45,N:4.5,seeker:'ir',gimbal:65*D2R,life:35,lethal:8,cl:1.3e-3},
+  /* the world edition's own missiles */
+  METEOR:{name:'METEOR',mass:190,burn:14,dv:1150,kd:5.6e-5,gmax:32,N:4,seeker:'arh',active:20000,gimbal:65*D2R,life:130,lethal:9,cl:9e-4},
+  AIM9X:{name:'AIM-9X',mass:85,burn:4.5,dv:720,kd:1.3e-4,gmax:50,N:4.5,seeker:'ir',gimbal:90*D2R,life:40,lethal:8,cl:1.4e-3},
+  IRIST:{name:'IRIS-T',mass:87,burn:4.5,dv:730,kd:1.3e-4,gmax:50,N:4.5,seeker:'ir',gimbal:90*D2R,life:40,lethal:8,cl:1.4e-3},
+  ASRAAM:{name:'ASRAAM',mass:88,burn:4.8,dv:760,kd:1.25e-4,gmax:50,N:4.5,seeker:'ir',gimbal:90*D2R,life:42,lethal:8,cl:1.4e-3},
+  MICAIR:{name:'MICA IR',mass:112,burn:5,dv:760,kd:1.2e-4,gmax:50,N:4.5,seeker:'ir',gimbal:90*D2R,life:45,lethal:8,cl:1.4e-3},
   TRN:{name:'TRAINING',mass:157,burn:8,dv:900,kd:6.5e-5,gmax:22,N:3.5,seeker:'arh',active:99999,gimbal:60*D2R,life:80,lethal:9,cl:9e-4},
   R27:{name:'R-27R',mass:253,burn:7,dv:900,kd:8e-5,gmax:22,N:4,seeker:'sarh',gimbal:55*D2R,life:70,lethal:10,cl:8e-4},
   R73:{name:'R-73',mass:105,burn:4,dv:650,kd:1.5e-4,gmax:40,N:4,seeker:'ir',gimbal:75*D2R,life:30,lethal:7,cl:1.2e-3},
@@ -619,6 +644,26 @@ const PLANES={
   F35C:{type:'F35C',name:'F-35C ברק (נושאת)',unit:'קבוצת הנושאת · טייסת ברק',call:'ברק',aim120:2,python:0,spice:8,gun:180,internal:true,mrm:'AIM120D',bomb:{name:'GBU-39',mass:130,soft:20,hard:6},fuelRwy:8600,fuelAir:8200,base:0,tankKg:0,maxTanks:0,mtow:31700,eye:[0,1.05,-3.9],chase:[7,29],carrier:true},
   M346:{type:'M346',name:'M-346 לביא',unit:'טייסת 102 · הנמר המעופף',call:'נמר',aim120:0,python:2,spice:0,gun:200,trainer:true,bomb:{name:'',mass:0,soft:0,hard:0},fuelRwy:1750,fuelAir:1650,base:0,tankKg:0,maxTanks:0,mtow:9600,eye:[0,1.0,-3.2],chase:[5.5,22]},
   F15C:{type:'F15C',name:'F-15 בז',unit:'טייסת 133 · אבירי הזנב הכפול',call:'בז',aim120:4,python:4,spice:0,gun:940,mrm:'DERBY',srm:'PYTHON4',bomb:{name:'SPICE',mass:0,soft:0,hard:0},fuelRwy:6000,fuelAir:5800,base:150,tankKg:1850,maxTanks:3,mtow:30800,eye:[0,1.15,-4.6],chase:[8,34]}};
+/* The world edition: who flies each jet, where from, and what it carries. th is the map the jet flies over (built when the page
+   loads), home its base with the real position and the snow line, op the air force for the markings. The three canard deltas
+   are flown only here. */
+const GLOBAL_PLANES={
+  F15I:{name:'F-15E Strike Eagle',unit:'U.S. Air Force · Nellis, Nevada',call:'Rocket',op:'usa',th:'south',place:'Nevada desert, USA',home:['Nellis',36.2362,-115.0343],srm:'AIM9X',bombName:'GBU-15'},
+  F16I:{name:'F-16C Fighting Falcon',unit:'U.S. Air Force · Nellis, Nevada',call:'Viper',op:'usa',th:'south',place:'Nevada desert, USA',home:['Nellis',36.2362,-115.0343],srm:'AIM9X',bombName:'AGM-154 JSOW',single:true},
+  F35I:{name:'F-35A Lightning II',unit:'Royal Norwegian Air Force · 332 Squadron',call:'Viking',op:'nor',th:'nordic',place:'Trondheim fjord, Norway',home:['Orland',63.6989,9.6040,600]},
+  F35C:{name:'F-35C Lightning II',unit:'U.S. Navy · Strike Fighter Squadron 147',call:'Argo',op:'usa',th:'far',place:'Pacific Ocean',home:['Lemoore',36.3331,-119.9521]},
+  F15C:{name:'F-15J Eagle',unit:'Japan Air Self-Defense Force · Naha',call:'Eagle',op:'jpn',th:'far',place:'Okinawa, Japan',home:['Naha',26.1958,127.6459],mrm:'AAM4',srm:'AAM5'},
+  M346:{name:'M-346 Master',unit:'Italian Air Force · 61st Wing, Lecce',call:'Master',op:'ita',th:'north',place:'Apulia coast, Italy',home:['Lecce',40.2391,18.1333],srm:'AIM9X'},
+  RAFALE:{type:'RAFALE',name:'Rafale C',unit:'French Air and Space Force · Solenzara',call:'Cobra',op:'fra',th:'north',place:'Corsica, France',home:['Solenzara',41.9244,9.4060],aim120:4,python:2,spice:4,mrm:'METEOR',srm:'MICAIR',bomb:{name:'AASM HAMMER',mass:340,soft:40,hard:10},fuelRwy:4600,fuelAir:4400,base:220,tankKg:1700,maxTanks:3,mtow:24500,eye:[0,1.0,-4.1],chase:[7,29]},
+  TYPHOON:{type:'TYPHOON',name:'Typhoon FGR4',unit:'Royal Air Force · Lossiemouth',call:'Talon',op:'gbr',th:'nordic',place:'Scottish Highlands, UK',home:['Lossiemouth',57.7052,-3.3392,1050],aim120:4,python:2,spice:4,mrm:'METEOR',srm:'ASRAAM',bomb:{name:'PAVEWAY IV',mass:230,soft:30,hard:9},fuelRwy:4900,fuelAir:4700,base:220,tankKg:1700,maxTanks:3,mtow:23500,eye:[0,1.0,-4.4],chase:[7,30]},
+  GRIPEN:{type:'GRIPEN',name:'JAS 39 Gripen C',unit:'Swedish Air Force · Norrbotten Wing',call:'Griffin',op:'swe',th:'nordic',place:'Lapland, Sweden',home:['Lulea',65.5436,22.1220,450],aim120:4,python:2,spice:2,mrm:'METEOR',srm:'IRIST',bomb:{name:'GBU-49',mass:230,soft:30,hard:9},fuelRwy:2300,fuelAir:2200,base:180,tankKg:900,maxTanks:3,mtow:14000,eye:[0,0.95,-3.5],chase:[6,25]}};
+/* the names of the bombs and missiles an Israeli jet carries, as the world edition shows them */
+const GLOBAL_NAMES={SPICE:'GBU-12','SPICE-2000':'GBU-15','SPICE-1000':'AGM-154 JSOW',DELILAH:'STORM SHADOW',RAMPAGE:'AGM-158 JASSM','PYTHON-5':'AIM-9X','PYTHON-4':'AIM-9M',DERBY:'AIM-120B'};
+if(GLOBAL){for(const k in GLOBAL_PLANES){const g=GLOBAL_PLANES[k],p=PLANES[k]||(PLANES[k]={});Object.assign(p,g);if(g.bombName&&p.bomb)p.bomb=Object.assign({},p.bomb,{name:g.bombName});delete p.bombName;}
+  for(const k in MSL)if(GLOBAL_NAMES[MSL[k].name])MSL[k].name=GLOBAL_NAMES[MSL[k].name];
+  for(const k in STANDOFF)if(GLOBAL_NAMES[STANDOFF[k].name])STANDOFF[k].name=GLOBAL_NAMES[STANDOFF[k].name];}
+/* the map, home base and snow line a jet flies from in the world edition */
+function globalHome(plane){const g=GLOBAL_PLANES[plane]||GLOBAL_PLANES.F15I;return{th:g.th,base:g.home[0],lat:g.home[1],lon:g.home[2],snow:g.home[3],place:g.place,op:g.op};}
 class World{
   constructor(o={}){
     if(o.mission==='flyover')o=Object.assign({},o,{mission:'train',lesson:'flyover',start:'air'});
@@ -634,6 +679,7 @@ class World{
         :o.bomb==='mk84'&&pl0.spice&&!pl0.internal&&!sead?Object.assign({},pl0,{spice:pl0.type==='F15I'?6:4,bomb:{name:'MK-84',mass:925,soft:50,hard:12,dumb:true,ld:14}})
         :o.bomb==='delilah'&&pl0.spice&&!pl0.internal&&!sead?Object.assign({},pl0,{spice:pl0.type==='F15I'?4:2,bomb:{name:'DELILAH',mass:187,soft:0,hard:0,cruise:'DELILAH'}}):sead&&!pl0.internal?Object.assign({},pl0,{spice:4,bomb:{name:'AGM-88',mass:360,soft:0,hard:0,arm:true}}):o.bomb==='lgb'&&pl0.spice&&!pl0.internal?Object.assign({},pl0,{spice:pl0.spice+2,bomb:{name:'GBU-12',mass:230,soft:30,hard:9,lgb:true,ld:3.4}}):pl0,
       cvn=!!pl0.carrier,air=o.start==='air'||duel||tank||(train&&o.lesson!=='carrier')||esc,cold=o.start==='cold'&&!air&&!cvn,quiet=duel||tank||train||icpt||esc||csar||recon||stl,TH=THEATRE;
+    if(GLOBAL&&pl.bomb&&GLOBAL_NAMES[pl.bomb.name])pl.bomb.name=GLOBAL_NAMES[pl.bomb.name];
     this.mrm=MSL[pl.mrm||'AIM120'];this.srm=MSL[pl.srm||'PYTHON5'];this.ecm=false;this.failOpt=!!o.fail;this.foeJam=false;
     /* network play: remote players (versus: enemies in this.air, co-op: friends), this machine's role, and whether hits are decided here */
     this.remotes=[];this.net=o.net||null;this.pvp=!!o.pvp;this.coop=!!o.coop;
@@ -774,7 +820,7 @@ class World{
   }
   get vr(){const p=this.player,T=p.t,ref=T.mEmpty+T.fuelMax*0.8+2600;return Math.round(150*Math.sqrt(p.mass/ref)/5)*5;}
   msg(text,raw){if(this.cvHome&&!raw&&/^מגדל/.test(text))return;if(this.atcFull&&!raw&&/^מגדל/.test(text))text=text.replace('רשאי להסיע למסלול 09 ולהמריא','בקש אישור הסעה').replace(/הזנקה! רשאי להמריא( ממסלול 09)?/,'הזנקה! דווח "מוכן להמראה"').replace(/רשאי להמריא( ממסלול 09)?/,'דווח "מוכן להמראה" כשתהיה מוכן').replace('רשאי להתניע','בקש אישור התנעה').replace('התנע והמרא','בקש אישור התנעה');
-    if(THEATRE.id!=='south')text=text.replace('חצרים',THEATRE.base);if(this.wind)text=text.replace('רוח שקטה',`רוח צד מצפון, ${Math.round(vlen(this.wind)*KT)} קשר`).replace('מבער מלא, הרמת אף','רוח צד מצפון. מבער מלא, הרמת אף');text=text.replace('ב-150 קשר','ב-'+this.vr+' קשר');this.events.push({type:'msg',text:text.replace(/פטיש אחת/g,this.call+' אחת').replace(/SPICE/g,this.plane.bomb.name)});}
+    if(THEATRE.id!=='south'||GLOBAL)text=text.replace('חצרים',THEATRE.base);if(this.wind)text=text.replace('רוח שקטה',`רוח צד מצפון, ${Math.round(vlen(this.wind)*KT)} קשר`).replace('מבער מלא, הרמת אף','רוח צד מצפון. מבער מלא, הרמת אף');text=text.replace('ב-150 קשר','ב-'+this.vr+' קשר');this.events.push({type:'msg',text:text.replace(/פטיש אחת/g,this.call+' אחת').replace(/SPICE/g,this.plane.bomb.name)});}
   syncStores(){const w=this.w,p=this.player;p.storeMass=w.aim120*157+w.python*105+w.spice*this.plane.bomb.mass+this.plane.base+(w.tanks||0)*140;p.nLim=w.tanks?7.5:0;p.storeCD=(w.aim120+w.python)*0.0005+w.spice*0.0022+(w.tanks||0)*0.0019;}
   los(a,b){for(let i=1;i<16;i++){const t=i/16;if(terrainH(lerp(a.x,b.x,t),lerp(a.z,b.z,t))>lerp(a.y,b.y,t))return false;}return true;}
   notched(obs,tgt,ground){if(!(ground||obs.y>tgt.pos.y+200))return false;const l=vnorm(vsub(tgt.pos,obs));
@@ -1454,5 +1500,5 @@ class World{
       this.dlz=T&&p.alive?launchZone(s==='AIM120'?this.mrm:this.srm,p.pos,p.vel,T.pos,T.vel):null;}
   }
 }
-const RAAM={llOf,Airliner,LoyalWing,AttackHelo,FORM,PLAN_MOVE,CV,Carrier,findSea,setClouds,turbAt,Cruise,STANDOFF,ISR,LAKES,isWater,lakeAt,Helo,ARM_PT,StrikerAI,THEATRE,setTheatre,WingAI,DIFF,PLANES,PARK,Tanker,G0,D2R,R2D,KT,FT,NM,clamp,lerp,sstep,v3,vadd,vsub,vmul,vdot,vcross,vlen,vnorm,vdist,qmul,qrot,qrotInv,qaxis,qeuler,FWD,UP,RIGHT,atmo,TER,SITES,RWY,buildTerrain,terrainSteps,terrainH,TYPES,Aircraft,apSteer,MSL,Missile,flyout,launchZone,SPICE,spiceRange,Bomb,Drone,MigAI,SamSite,World};
+const RAAM={GLOBAL,GLOBAL_PLANES,globalHome,setBase,llOf,Airliner,LoyalWing,AttackHelo,FORM,PLAN_MOVE,CV,Carrier,findSea,setClouds,turbAt,Cruise,STANDOFF,ISR,LAKES,isWater,lakeAt,Helo,ARM_PT,StrikerAI,THEATRE,setTheatre,WingAI,DIFF,PLANES,PARK,Tanker,G0,D2R,R2D,KT,FT,NM,clamp,lerp,sstep,v3,vadd,vsub,vmul,vdot,vcross,vlen,vnorm,vdist,qmul,qrot,qrotInv,qaxis,qeuler,FWD,UP,RIGHT,atmo,TER,SITES,RWY,buildTerrain,terrainSteps,terrainH,TYPES,Aircraft,apSteer,MSL,Missile,flyout,launchZone,SPICE,spiceRange,Bomb,Drone,MigAI,SamSite,World};
 if(typeof module!=='undefined')module.exports=RAAM;
