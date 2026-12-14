@@ -374,13 +374,13 @@ function camoTex(a,b,c){const t=canvasTex(256,256,(x,w)=>{x.fillStyle=a;x.fillRe
   t.wrapS=t.wrapT=T.RepeatWrapping;return t;}
 const CAMO={il:camoTex('#c9ad7c','#93704a','#8a9462'),gray:camoTex('#9aa3ab','#8b949c','#a6aeb5'),mig:camoTex('#8f979d','#6d7a85','#a7aeb3')};
 let roundel=canvasTex(128,128,x=>{x.fillStyle='#f4f4f0';x.beginPath();x.arc(64,64,60,0,7);x.fill();x.strokeStyle='#1f4fa3';x.lineWidth=9;
+  for(const s of[1,-1]){x.beginPath();for(let i=0;i<3;i++){const a=-Math.PI/2*s+i*2.0944;x[i?'lineTo':'moveTo'](64+Math.cos(a)*42,64+Math.sin(a)*42);}x.closePath();x.stroke();}});
 /* the world edition's markings, one per air force: rings from the outside in, or a disc with a star or crowns */
 const ROUNDELS={};function roundelOf(op){if(ROUNDELS[op])return ROUNDELS[op];const R0={usa:['#1f3a7a'],nor:['#c8102e','#ffffff','#00205b'],jpn:['#ffffff','#bc002d'],ita:['#009246','#ffffff','#ce2b37'],
     fra:['#ce1126','#ffffff','#002395'],gbr:['#1f3a7a','#ffffff','#c8102e'],swe:['#006aa7']}[op]||['#888'];
   return ROUNDELS[op]=canvasTex(128,128,x=>{R0.forEach((c,i)=>{x.fillStyle=c;x.beginPath();x.arc(64,64,60*(1-i/R0.length*0.95),0,7);x.fill();});
     if(op==='usa'){x.fillStyle='#f4f4f0';x.beginPath();for(let k=0;k<10;k++){const r=k%2?19:46,a=-Math.PI/2+k*Math.PI/5;x.lineTo(64+r*Math.cos(a),64+r*Math.sin(a));}x.fill();}
     if(op==='swe'){x.fillStyle='#fecc00';for(const[cx,cy]of[[64,40],[44,74],[84,74]]){x.beginPath();x.moveTo(cx-12,cy+8);x.lineTo(cx-12,cy-6);x.lineTo(cx-6,cy+1);x.lineTo(cx,cy-9);x.lineTo(cx+6,cy+1);x.lineTo(cx+12,cy-6);x.lineTo(cx+12,cy+8);x.fill();}}});}
-  for(const s of[1,-1]){x.beginPath();for(let i=0;i<3;i++){const a=-Math.PI/2*s+i*2.0944;x[i?'lineTo':'moveTo'](64+Math.cos(a)*42,64+Math.sin(a)*42);}x.closePath();x.stroke();}});
 function buildJet(o){const G=new T.Group(),body=new T.MeshLambertMaterial({map:CAMO[o.camo]}),wing=body,tail=body,dark=lam(0x2a2c2e),steel=lam(0x4a4d50),glass=new T.MeshPhongMaterial({color:0x16242b,shininess:110,specular:0xbbccdd});
   let g=new T.ConeGeometry(0.72,3.6,16);g.rotateX(-Math.PI/2);part(g,lam(o.nose),0,0,-7.9,G);
   g=new T.CylinderGeometry(0.72,1.0,4.2,16);g.rotateX(-Math.PI/2);part(g,body,0,0,-4.0,G);
@@ -1745,7 +1745,7 @@ let last=performance.now();
 let slowT=0;
 function frame(now){if(!xr.on)requestAnimationFrame(frame);if(eco&&now-last<31&&!xr.on)return;if(state!=='fly')readPad(0);const wall=Math.min(1,(now-last)/1000),dt=Math.min(0.05,Math.max(0.001,(now-last)/1000));last=now;clock+=dt;
   if(state==='fly'&&opts.q!=='eco'){slowT=wall>(opts.q==='high'?1/24:1/18)?slowT+wall:Math.max(0,slowT-wall*2);if(slowT>(opts.q==='high'?5:8)){slowT=0;const hi=opts.q==='high';opts.q=hi?'low':'eco';applyOpts();radioQ.push(hi?'המחשב: הגרפיקה הועברה למצב חסכוני כדי לשפר את הקצב.':'המחשב: עדיין איטי, עברתי למצב חיסכון סוללה.');}}
-  if(state==='fly'&&walk.on)walkStep(Math.min(dt,0.1));if(state==='maint')maintStep(Math.min(dt,0.1));
+  if(state==='fly'&&walk.on)walkStep(Math.min(dt,0.1));if(state==='maint'&&typeof maintStep==='function')maintStep(Math.min(dt,0.1));
   if(state==='fly'&&!tour.on&&!walk.on){
     readInput(dt);if(W.mwarn&&timeAcc>1)timeAcc=1;
     kcPick();kcStep(wall);simAcc+=dt*timeAcc*kcScale();const h=1/120;let n=0;
@@ -1760,7 +1760,7 @@ function frame(now){if(!xr.on)requestAnimationFrame(frame);if(eco&&now-last<31&&
   mpg.tick(dt);rear.tick(dt);ufcTick(dt);if(sdt>0)updParticles(sdt);syncScene(sdt);updWx();updRadio(dt);updCheck(dt);updAudio(dt);
   if(xr.on&&W){const p=W.player;view=0;look.panel=false;xr.rig.position.copy(camera.position);xr.rig.quaternion.set(p.q.x,p.q.y,p.q.z,p.q.w);camera.position.set(0,0,0);camera.quaternion.identity();
     const vis=state==='fly'||state==='pause';vrHud.m.visible=vrHud.m2.visible=vis&&p.alive;if(vis&&p.alive){vrHud.m.position.set(0,0.02,-0.62);vrHud.m2.position.set(0,-0.3,-0.55);vrHud.m2.rotation.x=-0.5;drawVrHud();}}
-  if(walk.on)walkCam();if(state==='maint')maintCam();
+  if(walk.on)walkCam();if(state==='maint'&&typeof maintCam==='function')maintCam();
   if(window.__cam)try{window.__cam(camera,W,T);}catch(e){}
   {const k=kc.on&&state==='fly'?'1':'';if($('app').dataset.kc!==k)$('app').dataset.kc=k;}if(kc.on&&state==='fly')kcCam();
   if(W&&W.fly&&state==='fly'&&sdt>0)flySmoke(sdt);
@@ -2305,9 +2305,10 @@ for(const b of document.querySelectorAll('[data-opt]'))b.onclick=()=>{const prev
 /* Android back button, called by the app shell: pause a flight, resume from pause, otherwise let the app close */
 window.__hfBack=()=>{if(state==='fly'){pause();return true;}if(state==='pause'){resume();return true;}if(state==='debrief'){toMenu();return true;}return false;};
 /* on Android the native app opens faster than a browser-installed one, so offer that instead */
-const android=/Android/i.test(navigator.userAgent)&&!window.HFNative;$('apk').hidden=!android;
-let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();if(android)return;instEv=e;$('install').hidden=false;});
-$('install').onclick=()=>{if(instEv){instEv.prompt();instEv=null;$('install').hidden=true;}};
+/* the world edition has no install button and no Android link */
+const android=/Android/i.test(navigator.userAgent)&&!window.HFNative;if($('apk'))$('apk').hidden=!android;
+let instEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();if(android||!$('install'))return;instEv=e;$('install').hidden=false;});
+if($('install'))$('install').onclick=()=>{if(instEv){instEv.prompt();instEv=null;$('install').hidden=true;}};
 await prog(0.96);
 try{baseLife.parkJets&&baseLife.parkJets();}catch(e){console.error('parkJets',e);}loadPilot();applyOpts();newGame('runway',true);requestAnimationFrame(frame);
 try{const pd=localStorage.getItem('haniaflight-pend');if(pd==='camp2'||pd==='camp3'){localStorage.removeItem('haniaflight-pend');setTimeout(()=>openBrief(+pd.slice(4)),400);}}catch(e){}

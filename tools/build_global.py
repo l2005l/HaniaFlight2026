@@ -338,6 +338,11 @@ def check(page):
     r = subprocess.run(['node', '--check', tmp], capture_output=True, text=True)
     os.remove(tmp)
     if r.returncode: sys.exit('the English script does not parse:\n' + r.stderr[:2000])
+    # every element the script reaches with $('id') has to be on the page, apart from the ones this edition
+    # leaves out on purpose (the code checks for those before it touches them)
+    ids = set(re.findall(r'\bid="([^"]+)"', page)) | set(re.findall(r"\.id=['\"]([^'\"]+)['\"]", page))
+    gone = sorted(set(re.findall(r"\$\('([A-Za-z0-9_-]+)'\)", js)) - ids - {'apk', 'install'})
+    if gone: sys.exit('the script reaches elements that are not on the English page: ' + ', '.join(gone))
     # any Hebrew left (a code comment is harmless; anything else needs an entry in en.json)
     left = sorted(set(m.group(0).strip() for m in re.finditer(r'[^\n]{0,40}[֐-׿]+[^\n]{0,20}', page)))
     if left:
