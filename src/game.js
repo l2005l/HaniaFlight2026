@@ -28,6 +28,16 @@ const hemi=new T.HemisphereLight(0xdfeaf5,0x8a7a5c,0.78);scene.add(hemi);
 const sun=new T.DirectionalLight(0xfff2d8,0.85);sun.position.copy(sunDir);scene.add(sun);scene.add(sun.target);
 /* a sharp shadow map that follows the player's jet: the jet shades itself, and the runway under it */
 if(renderer){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;}
+/* film grade, done inside every material's own shader (no extra pass, so it costs nothing on phones):
+   a soft shoulder on the highlights, a touch more contrast and colour, cool shadows and warm light */
+if(renderer&&T.CustomToneMapping!==undefined){const k='vec3 CustomToneMapping( vec3 color ) { return color; }';
+  if(T.ShaderChunk.tonemapping_pars_fragment.includes(k)){T.ShaderChunk.tonemapping_pars_fragment=T.ShaderChunk.tonemapping_pars_fragment.replace(k,`vec3 CustomToneMapping( vec3 c ){
+    c=clamp(c*toneMappingExposure,0.0,1.0);
+    c=mix(c,c*c*(3.0-2.0*c),0.38);
+    float l=dot(c,vec3(0.2126,0.7152,0.0722));
+    c=mix(vec3(l),c,1.18);
+    c+=vec3(-0.02,0.006,0.03)*(1.0-l)*(1.0-l)+vec3(0.035,0.015,-0.025)*l*l;
+    return clamp(c,0.0,1.0);}`);renderer.toneMapping=T.CustomToneMapping;renderer.toneMappingExposure=1.0;}}
 {const c=sun.shadow.camera;c.left=c.bottom=-17;c.right=c.top=17;c.near=1;c.far=420;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;}
 const lam=(c,o)=>new T.MeshLambertMaterial(Object.assign({color:c},o||{}));
 const part=(g,m,x,y,z,par)=>{const me=new T.Mesh(g,m);me.position.set(x||0,y||0,z||0);par.add(me);return me;};
