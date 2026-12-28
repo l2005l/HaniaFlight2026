@@ -716,6 +716,12 @@ const shells=[];for(let i=0;i<4;i++){const m=new T.Mesh(new T.SphereGeometry(1,2
    that the jet and the clouds cut, both in one full-screen shader over the rendered frame ===== */
 const post={rt:null,sc:null,cam:null,mat:null,sz:new T.Vector2(),v:new T.Vector3(),f:new T.Vector3()};
 const postOn=()=>opts.q==='high'&&opts.post!=='off'&&!xr.on&&(state==='fly'||state==='replay'||state==='menu')&&renderer.capabilities.isWebGL2;
+/* dynamic field of view, outside views only (the cockpit HUD is drawn to the real angles): it opens with speed and
+   more in afterburner, and eases back when you slow down */
+const dynFov={f:62};
+function dynFovStep(dt){const f0=camera.userData.fov0||camera.fov,p=W&&W.player;let want=f0;
+  if(camMode===1&&state==='fly'&&p&&p.alive&&!kc.on&&opts.post!=='off'){want=f0+clamp((vlen(p.vel)-170)/480,0,1)*8+(p.ctl&&p.ctl.throttle>0.97?3.5:0);}
+  dynFov.f+=(want-dynFov.f)*Math.min(1,dt*(want>dynFov.f?1.6:0.9));if(Math.abs(camera.fov-dynFov.f)>0.03){camera.fov=dynFov.f;camera.updateProjectionMatrix();pmat.uniforms.scale.value=vh*renderer.getPixelRatio()/(2*Math.tan(camera.fov*D2R/2));}}
 function postRender(){renderer.getDrawingBufferSize(post.sz);if(!post.rt){const RT=T.WebGLMultisampleRenderTarget||T.WebGLRenderTarget;post.rt=new RT(post.sz.x,post.sz.y,{samples:4});
     post.mat=new T.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tD:{value:post.rt.texture},blur:{value:0},ray:{value:0},sunP:{value:new T.Vector2(0.5,0.5)},asp:{value:1}},
       vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}',
@@ -1813,7 +1819,7 @@ function syncScene(dt){
   sky.position.copy(camera.position);sunSp.position.copy(camera.position).addScaledVector(sunDir,280000);sunHalo.position.copy(sunSp.position);
 }
 /* camera lens and the HUD glass: the 3D combiner frame is sized to enclose the HUD symbology */
-function layout(){const pit=camMode!==1;camera.near=pit?0.12:0.8;camera.fov=camMode===2?(vw<vh?70:touchOn?36:50):vw<vh?78:pit?66:62;camera.updateProjectionMatrix();
+function layout(){const pit=camMode!==1;camera.near=pit?0.12:0.8;camera.fov=camMode===2?(vw<vh?70:touchOn?36:50):vw<vh?78:pit?66:62;camera.userData.fov0=camera.fov;dynFov.f=camera.fov;camera.updateProjectionMatrix();
   const rpx=renderer.getPixelRatio(),f=vh/2/Math.tan(camera.fov*D2R/2);pmat.uniforms.scale.value=vh*rpx/(2*Math.tan(camera.fov*D2R/2));
   hudM=clamp(Math.min(vw,vh)*0.62,300,560);const cu=cockpit.userData,hw=0.62*0.46*hudM/f,top=0.62*0.5*hudM/f,bot=-0.235,hh=top-bot;
   cu.postL.position.set(-hw,bot+hh/2,-0.62);cu.postR.position.set(hw,bot+hh/2,-0.62);cu.postL.scale.y=cu.postR.scale.y=hh;cu.bar.position.set(0,top,-0.62);cu.bar.scale.x=hw*2;
@@ -1845,6 +1851,7 @@ function frame(now){if(!xr.on)requestAnimationFrame(frame);if(eco&&now-last<31&&
   {const k=kc.on&&state==='fly'?'1':'';if($('app').dataset.kc!==k)$('app').dataset.kc=k;}if(kc.on&&state==='fly')kcCam();
   if(W&&W.fly&&state==='fly'&&sdt>0)flySmoke(sdt);
   {/* menu on a portrait phone: the jet sits in the clear top of the screen, above the cards */const mh=state==='menu'&&!$('menu').hidden,port=vh>vw*1.15,off=mh&&(port||vw>760),cv=camera.view;if(off){const oy=port?Math.round(vh*0.3):0,ox=port?0:Math.round(Math.min($('menu').offsetWidth,vw*0.6)/2);if(!cv||!cv.enabled||cv.offsetY!==oy||cv.offsetX!==ox||cv.fullWidth!==vw||cv.fullHeight!==vh)camera.setViewOffset(vw,vh,ox,oy,vw,vh);}else if(cv&&cv.enabled)camera.clearViewOffset();}
+  dynFovStep(wall);
   if(postOn())postRender();else renderer.render(scene,camera);renderTgp();drawHUD();}
 /* ================= HUD ================= */
 const HUDC='#74ff96',AMB='#ffbe55',RED='#ff5c4f',hudWarn={pull:false,stall:false,coll:false};let u=1;
