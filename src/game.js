@@ -128,6 +128,7 @@ function setTOD(k){tod=k;const c=TOD[k],pos=sky.geometry.attributes.position,col
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i)/300000,z=pos.getZ(i),hl=Math.hypot(x,z)||1,f=(x*sunDir.x+z*sunDir.z)/(hl*sl)*0.5+0.5;
     h.copy(hz2).lerp(hz,f*f);if(y<=0)o.copy(h);else if(y<0.22)o.copy(h).lerp(mid,y/0.22);else o.copy(mid).lerp(zen,Math.min(1,(y-0.22)/0.55));col.setXYZ(i,o.r,o.g,o.b);}
   col.needsUpdate=true;h.copy(hz2).lerp(hz,0.45);scene.fog.color.copy(h);scene.fog.density=c.fog;scene.background.copy(h);
+  CITY.U.nightK.value=k==='night'?1:k==='dusk'?0.45:0;CITY.U.skyc.value.copy(h).lerp(new T.Color(c.zen),0.4);
   if(seaMat&&seaMat.userData.U){const S=seaMat.userData.U;S.skyH.value.copy(h);S.skyZ.value.set(c.zen);S.sunD.value.copy(sunDir);S.sunC.value.set(c.sunCol).multiplyScalar(c.sunI);}
   if(sky.material.uniforms){const U=sky.material.uniforms;U.sunD.value.copy(sunDir);U.sunC.value.set(c.sunCol);U.hzc.value.copy(h);U.glow.value=c.halo;U.dusk.value=k==='dusk'?1:0;}
   sun.color.set(c.sunCol);sun.intensity=c.sunI;sun.position.copy(sunDir);hemi.color.set(c.sky);hemi.groundColor.set(c.gnd);hemi.intensity=c.hemiI;
@@ -150,6 +151,61 @@ const placeLabels=[];
 function labelSprite(text,kind){const cv=document.createElement('canvas'),x=cv.getContext('2d'),f=kind===1?'700 44px Assistant,Arial,sans-serif':'600 38px Assistant,Arial,sans-serif';x.font=f;const w=Math.ceil(x.measureText(text).width)+28;cv.width=w;cv.height=64;
   x.font=f;x.direction='rtl';x.textAlign='center';x.textBaseline='middle';x.lineWidth=7;x.strokeStyle='rgba(10,14,16,0.85)';x.strokeText(text,w/2,33);x.fillStyle=kind===1?'#f6f0de':kind===2?'#bfe6ff':'#ffd98a';x.fillText(text,w/2,33);
   const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(cv),depthTest:false,depthWrite:false,transparent:true,sizeAttenuation:false,fog:false}));const h=kind===1?0.034:0.028;sp.scale.set(h*w/64,h,1);sp.renderOrder=30;return sp;}
+/* ===== cities, made in code: blocks of buildings on a rotated street grid around each real city centre (the Israel map)
+   or a handful of towns on flat land elsewhere. Every building is one instance of one box, so a whole city is one draw;
+   the walls draw their own floors and windows in the shader, glass that takes the sky by day and lights at night.
+   Quality sets how many of the (shuffled) buildings are drawn. ===== */
+const CITY={meshes:[],mat:null,trees:null,U:{nightK:{value:0},skyc:{value:new T.Color(0x86b4d6)}}};
+const ISR_CITIES=[['תל אביב',32.073,34.786,5.0,160,0.07,'m',0.32],['רמת גן',32.085,34.826,2.8,140,0.05,'m',0.3],['חולון ובת ים',32.018,34.772,3.2,90,0.03,'w',0.4],
+  ['ראשון לציון',31.966,34.8,3.2,90,0.03,'w',0.2],['הרצליה',32.166,34.845,2.6,60,0.02,'w',0.35],['כפר סבא ורעננה',32.18,34.895,2.6,50,0.02,'w',0.1],['פתח תקווה',32.09,34.886,3.0,110,0.03,'m',0.25],
+  ['נתניה',32.322,34.862,3.0,100,0.05,'w',0.45],['חדרה',32.44,34.92,2.2,40,0.01,'w',0.2],['חיפה',32.795,35.0,4.4,110,0.04,'m',0.85],['הקריות',32.84,35.085,2.8,40,0.01,'w',0.6],
+  ['ירושלים',31.78,35.205,5.4,70,0.015,'s',0.1],['מודיעין',31.9,35.01,2.4,40,0.01,'w',0.5],['רחובות',31.895,34.81,2.4,40,0.01,'w',0.3],['אשדוד',31.8,34.655,3.8,90,0.04,'w',0.6],
+  ['אשקלון',31.668,34.575,3.0,60,0.02,'w',0.55],['קריית גת',31.61,34.77,1.6,30,0,'w',0.2],['באר שבע',31.252,34.79,4.4,60,0.02,'w',0.15],['דימונה',31.07,35.03,1.5,20,0,'w',0.4],
+  ['נצרת',32.7,35.3,2.4,30,0,'s',0.7],['עפולה',32.608,35.29,1.8,25,0,'w',0.1],['טבריה',32.79,35.53,1.8,30,0,'s',0.9],['אילת',29.557,34.952,2.4,40,0.01,'w',0.3]];
+function cityMat(){if(CITY.mat)return CITY.mat;const m=new T.MeshLambertMaterial({color:0xffffff});
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,CITY.U);
+    sh.vertexShader='varying vec3 vWP,vWN;varying float vB,vSd;\n'+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+      vec4 cw=modelMatrix*instanceMatrix*vec4(transformed,1.0);vWP=cw.xyz;vWN=normalize(mat3(modelMatrix*instanceMatrix)*objectNormal);vB=(modelMatrix*instanceMatrix*vec4(0.0,0.0,0.0,1.0)).y;vSd=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);`);
+    sh.fragmentShader='uniform float nightK;uniform vec3 skyc;varying vec3 vWP,vWN;varying float vB,vSd;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      {vec3 n=normalize(vWN);float side=1.0-step(0.6,abs(n.y)),fy=vWP.y-vB,u=dot(vWP.xz,normalize(vec2(-n.z,n.x)+1e-4));
+       float fl=fract(fy/3.3),co=fract(u/(2.6+vSd*1.6));float win=step(0.3,fl)*step(fl,0.8)*step(0.16,co)*step(co,0.84)*side*step(3.0,fy);
+       float dist=length(vWP-cameraPosition),wd=win*(1.0-smoothstep(2500.0,7000.0,dist)),wn=win*(1.0-smoothstep(16000.0,32000.0,dist));win=wd;
+       vec3 glass=mix(vec3(0.16,0.2,0.25),skyc,0.45+0.25*vSd);diffuseColor.rgb=mix(diffuseColor.rgb,glass,win*0.8);
+       diffuseColor.rgb*=mix(1.0,0.8,step(0.6,n.y))*mix(0.9,1.0,smoothstep(0.0,12.0,fy));
+       float h=fract(sin(dot(floor(vec2(u/3.0,fy/3.3))+vSd*17.0,vec2(12.9898,78.233)))*43758.5453);
+       totalEmissiveRadiance+=wn*step(0.45,h)*nightK*vec3(1.0,0.8,0.48)*1.7+side*nightK*vec3(0.06,0.05,0.035);}`);};
+  return CITY.mat=m;}
+function buildCities(){const pts=[],noGo=[{x:0,z:0,r:6500}];for(const s0 of[SITES.tgt,SITES.sam])if(s0)noGo.push({x:s0.x,z:s0.z,r:2500});
+  const isr=theatre0==='israel';let rs=0x5eed;const rr=()=>{rs=(rs*16807)%2147483647;return rs/2147483647;};
+  if(isr){const I=R.ISR;for(const b of I.BASES){const q=I.xy(b[2],b[3]);noGo.push({x:q.x,z:q.z,r:2800});}const oc=I.xy(31.7767,35.2345);noGo.push({x:oc.x,z:oc.z,r:900});const az=I.xy(32.0745,34.7918);noGo.push({x:az.x,z:az.z,r:260});
+    for(const c of ISR_CITIES){const q=I.xy(c[1],c[2]);pts.push({name:c[0],x:q.x,z:q.z,r:c[3]*1000,maxH:c[4],tall:c[5],st:c[6],a:c[7]});}}
+  else{let tries=0;while(pts.length<6&&tries++<400){const X0=TER.x0+12000,X1=TER.x0+(TER.nx-1)*TER.cell-12000,Z0=TER.z0+12000,Z1=TER.z0+(TER.nz-1)*TER.cell-12000,x=X0+rr()*(X1-X0),z=Z0+rr()*(Z1-Z0),h=terrainH(x,z);if(h<6||h>700)continue;const sl=Math.abs(terrainH(x+300,z)-terrainH(x-300,z))+Math.abs(terrainH(x,z+300)-terrainH(x,z-300));if(sl>40)continue;
+    if(noGo.some(n=>Math.hypot(n.x-x,n.z-z)<n.r+3000)||pts.some(q=>Math.hypot(q.x-x,q.z-z)<15000))continue;pts.push({x,z,r:1200+rr()*1300,maxH:24+rr()*24,tall:0.01,st:theatre0==='nordic'?'n':'w',a:rr()*3});}}
+  const box=new T.BoxGeometry(1,1,1);box.translate(0,0.5,0);const tree=new T.IcosahedronGeometry(1,0);tree.translate(0,0.6,0);
+  const PAL={w:[[0.93,0.92,0.88],[0.9,0.87,0.8],[0.95,0.93,0.86],[0.86,0.84,0.8],[0.92,0.88,0.82]],s:[[0.86,0.8,0.66],[0.82,0.76,0.62],[0.89,0.84,0.71]],m:[[0.93,0.92,0.88],[0.88,0.86,0.82],[0.9,0.87,0.8]],n:[[0.62,0.24,0.2],[0.86,0.82,0.7],[0.92,0.9,0.86],[0.55,0.58,0.6]]};
+  const M=new T.Matrix4(),Q=new T.Quaternion(),S=new T.Vector3(),Pv=new T.Vector3(),C=new T.Color(),Yax=new T.Vector3(0,1,0);let total=0;
+  for(const c of pts){const B=[],Tr=[],sp=105,n=Math.ceil(c.r/sp)+1,ca=Math.cos(c.a),sa=Math.sin(c.a);
+    for(let gi=-n;gi<=n;gi++)for(let gj=-n;gj<=n;gj++){const lx=gi*sp,lz=gj*sp,d=Math.hypot(lx,lz),edge=c.r*(0.78+0.22*Math.sin(Math.atan2(lz,lx)*3+c.a*5));if(d>edge)continue;const t=d/edge;
+      if(rr()<0.04+t*0.18){if(rr()<0.5)for(let k=0;k<5;k++)Tr.push([lx+(rr()-0.5)*80,lz+(rr()-0.5)*80]);continue;}
+      const k=t<0.6?2:1+(rr()<0.6?1:0);for(let m=0;m<k;m++){const w=(k===2?22:30)+rr()*(t<0.5?30:18),dd=16+rr()*(t<0.5?26:16),ox=k===2?(m?1:-1)*(sp/4.2)+(rr()-0.5)*6:(rr()-0.5)*Math.max(0,sp-14-w)*0.8,oz=(rr()-0.5)*Math.max(0,sp-14-dd)*0.8;
+        let h=(2+Math.floor(rr()*(t<0.5?6:4)))*3.3;if(rr()<c.tall*Math.pow(1-t,2)*6)h=Math.min(c.maxH,50+rr()*(c.maxH-40));B.push([lx+ox,lz+oz,w,dd,h]);}
+      if(rr()<0.35)Tr.push([lx+sp/2,lz+(rr()-0.5)*sp]);}
+    const keep=[];for(const b of B){const x=c.x+b[0]*ca-b[1]*sa,z=c.z+b[0]*sa+b[1]*ca;if(noGo.some(q=>Math.hypot(q.x-x,q.z-z)<q.r))continue;
+      const hs=[terrainH(x-b[2]/2,z-b[3]/2),terrainH(x+b[2]/2,z-b[3]/2),terrainH(x-b[2]/2,z+b[3]/2),terrainH(x+b[2]/2,z+b[3]/2)],lo=Math.min(...hs),hi=Math.max(...hs);if(lo<2||hi-lo>14)continue;keep.push([x,z,b[2],b[3],b[4],lo-1.5,hi-lo]);}
+    if(!keep.length)continue;for(let i=keep.length-1;i>0;i--){const j=Math.floor(rr()*(i+1));[keep[i],keep[j]]=[keep[j],keep[i]];}
+    const g=box.clone(),im=new T.InstancedMesh(g,cityMat(),keep.length);const pal=PAL[c.st]||PAL.w;Q.setFromAxisAngle(Yax,-c.a);let cy=0;
+    keep.forEach((b,i)=>{Pv.set(b[0],b[5],b[1]);S.set(b[2],b[4]+b[6]+1.5,b[3]);M.compose(Pv,Q,S);im.setMatrixAt(i,M);const pc=b[4]>45&&c.st==='m'&&rr()<0.6?[0.56,0.66,0.74]:pal[Math.floor(rr()*pal.length)],v=0.92+rr()*0.12;C.setRGB(pc[0]*v,pc[1]*v,pc[2]*v);im.setColorAt(i,C);cy+=b[5];});
+    cy/=keep.length;g.boundingSphere=new T.Sphere(new T.Vector3(c.x,cy,c.z),c.r+300);im.frustumCulled=true;im.userData={n:keep.length,cx:c.x,cz:c.z,r:c.r};scene.add(im);CITY.meshes.push(im);total+=keep.length;
+    const tk=[];for(const t of Tr){const x=c.x+t[0]*ca-t[1]*sa,z=c.z+t[0]*sa+t[1]*ca,h=terrainH(x,z);if(h<2)continue;tk.push([x,h,z]);}
+    if(tk.length){const tg=tree.clone(),tm=new T.InstancedMesh(tg,lam(0xffffff),tk.length);tk.forEach((t,i)=>{const sc=3+rr()*3.5;Pv.set(t[0],t[1]-0.5,t[2]);S.set(sc,sc*(1.1+rr()*0.6),sc);M.compose(Pv,Q,S);tm.setMatrixAt(i,M);C.setRGB(0.22+rr()*0.1,0.36+rr()*0.12,0.16+rr()*0.06);tm.setColorAt(i,C);});
+      tg.boundingSphere=new T.Sphere(new T.Vector3(c.x,cy,c.z),c.r+300);tm.userData={n:tk.length,cx:c.x,cz:c.z,r:c.r};scene.add(tm);CITY.meshes.push(tm);}}
+  {const tm=TERR.mesh;if(tm){const g2=tm.geometry,P2=g2.attributes.position,C2=g2.attributes.color,U2=[0.6,0.58,0.54];
+    for(const c of pts){const R2=c.r*1.15;for(let i=0;i<P2.count;i++){const dx=P2.getX(i)-c.x;if(dx>R2||dx<-R2)continue;const dz=P2.getZ(i)-c.z;if(dz>R2||dz<-R2)continue;const d=Math.hypot(dx,dz)/R2;if(d>=1)continue;
+      const k=(1-d*d)*0.62;C2.setXYZ(i,C2.getX(i)+(U2[0]-C2.getX(i))*k,C2.getY(i)+(U2[1]-C2.getY(i))*k,C2.getZ(i)+(U2[2]-C2.getZ(i))*k);}}C2.needsUpdate=true;}}
+  CITY.total=total;cityQ();}
+/* how much of each city is drawn, by quality; and cities far beyond the fog are not drawn at all */
+function cityQ(){let f=1;try{f=opts.q==='eco'?0.3:opts.q==='low'?0.6:1;}catch(e){f=0.6;}for(const m of CITY.meshes)m.count=Math.max(1,Math.round(m.userData.n*f));}
+function cityStep(){for(const m of CITY.meshes){const d=Math.hypot(camera.position.x-m.userData.cx,camera.position.z-m.userData.cz)-m.userData.r;m.visible=d<60000;}}
 function buildIsrael(rt,shel,conc,tar){const I=R.ISR,P=(la,lo)=>I.xy(la,lo),glass=lam(0x8fa3b2),stone=lam(0xd9cba8),gold=new T.MeshPhongMaterial({color:0xd8a930,specular:0xfff0b0,shininess:60}),white=lam(0xe8e6e0),red=lam(0xb83a2c);
   const at=(q,y)=>terrainH(q.x,q.z)+(y||0),box=(w,h,d,m,q,ry,y)=>{const b=part(new T.BoxGeometry(w,h,d),m,q.x,at(q,y)+h/2,q.z,scene);if(ry)b.rotation.y=ry;return b;},cyl=(r,h,m,q,y,seg)=>part(new T.CylinderGeometry(r,r,h,seg||16),m,q.x,at(q,y)+h/2,q.z,scene);
   const M0={steel:lam(0x9a9ea2),gold:new T.MeshPhongMaterial({color:0xe0b23a,specular:0xfff2c0,shininess:80})};
@@ -373,6 +429,7 @@ const BY=SITES.base.h;
   {const P=[];for(const[x,z0,sd]of[[RWY.x1+300,-45,-1],[RWY.x2-300,45,1]])for(let j=0;j<4;j++)P.push(x,BY+1.2,z0+sd*(3-j)*9);papi.pts=glowPts(P,new Array(24).fill(1),{k:12000,mn:3.6,mx:16,always:true});papi.units=[[RWY.x1+300,-45,-1],[RWY.x2-300,45,1]];}
   /* the real map: the other Air Force bases, names over the cities, and landmarks people know */
   if(theatre0==='israel')buildIsrael(rt,shel,conc,tar);
+  try{buildCities();}catch(e){console.warn('cities',e);}
   /* target and SAM pads */
   for(const s of[SITES.tgt,SITES.sam]){const p=part(new T.CircleGeometry(s===SITES.tgt?620:330,40),lam(0x94805f),s.x,s.h+0.4,s.z,scene);p.rotation.x=-Math.PI/2;
     if(s===SITES.tgt)for(let i=0;i<14;i++)part(new T.BoxGeometry(14+rnd()*20,5+rnd()*4,10+rnd()*12),lam(0x8f8a78),s.x-450+rnd()*900,s.h+3,s.z-450+rnd()*500,scene);}
@@ -1851,7 +1908,7 @@ function frame(now){if(!xr.on)requestAnimationFrame(frame);if(eco&&now-last<31&&
   {const k=kc.on&&state==='fly'?'1':'';if($('app').dataset.kc!==k)$('app').dataset.kc=k;}if(kc.on&&state==='fly')kcCam();
   if(W&&W.fly&&state==='fly'&&sdt>0)flySmoke(sdt);
   {/* menu on a portrait phone: the jet sits in the clear top of the screen, above the cards */const mh=state==='menu'&&!$('menu').hidden,port=vh>vw*1.15,off=mh&&(port||vw>760),cv=camera.view;if(off){const oy=port?Math.round(vh*0.3):0,ox=port?0:Math.round(Math.min($('menu').offsetWidth,vw*0.6)/2);if(!cv||!cv.enabled||cv.offsetY!==oy||cv.offsetX!==ox||cv.fullWidth!==vw||cv.fullHeight!==vh)camera.setViewOffset(vw,vh,ox,oy,vw,vh);}else if(cv&&cv.enabled)camera.clearViewOffset();}
-  dynFovStep(wall);
+  dynFovStep(wall);cityStep();
   if(postOn())postRender();else renderer.render(scene,camera);renderTgp();drawHUD();}
 /* ================= HUD ================= */
 const HUDC='#74ff96',AMB='#ffbe55',RED='#ff5c4f',hudWarn={pull:false,stall:false,coll:false};let u=1;
@@ -2376,7 +2433,7 @@ function goDeco(){const air=$('startAir').classList.contains('go'),g=air?$('star
   const ld=[...document.querySelectorAll('#loadout dd')].slice(0,2).map(d=>d.textContent.replace(/\s+/g,' ').trim());
   $('heroRd').innerHTML=[pl.name.split(' ')[0],(pl.unit||'').split('·')[0].trim()].filter(Boolean).map(x=>`<div>${x}</div>`).join('');
   $('heroRd2').innerHTML=ld.map(x=>`<div>${x}</div>`).join('');}
-function applyOpts(){if(TERR.mesh){const m=hiQ()?TERR.hi:TERR.lo;if(TERR.mesh.material!==m)TERR.mesh.material=m;}fillBrief();setTimeout(planDraw,0);if(W&&state==='menu'&&(W.plane.type!==opts.plane||W.wx!==opts.wx))newGame('runway',true);
+function applyOpts(){try{cityQ();}catch(e){}if(TERR.mesh){const m=hiQ()?TERR.hi:TERR.lo;if(TERR.mesh.material!==m)TERR.mesh.material=m;}fillBrief();setTimeout(planDraw,0);if(W&&state==='menu'&&(W.plane.type!==opts.plane||W.wx!==opts.wx))newGame('runway',true);
 for(const b of document.querySelectorAll('[data-opt]'))b.setAttribute('aria-pressed',String(opts[b.dataset.opt]===b.dataset.val));
   if(tod!==opts.tod||!applyOpts.done)setTOD(opts.tod);applyOpts.done=true;$('touch').dataset.big=opts.ui==='large'?'1':'';$('touch').dataset.swap=opts.hand==='right'?'1':'';$('handRow').hidden=!touchOn;$('app').dataset.big=opts.ui==='large'&&touchOn?'1':'';$('tiltRow').hidden=!touchOn;$('baseRow').hidden=theatre0!=='israel';$('voiceRow').hidden=!voice.ok;$('uiRow').hidden=!touchOn;showLog();
   {/* take-off weight for the chosen configuration */

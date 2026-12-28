@@ -1427,7 +1427,7 @@ class World{
      unbroken stretch make the score. */
   /* Independence Day flyover: a diamond of four along the coast, the crowd scores each pass on how tight you hold your slot */
   flySetup(pl){const p=this.player,TH=THEATRE,ALT=460;let G;
-    if(TH.id==='israel'){const xz=(la,lo)=>({x:(lo-ISR.lon0)*ISR.kx,z:-(la-ISR.lat0)*ISR.kz});
+    if(TH.id==='israel'){const xz=(la,lo)=>ISR.xy(la,lo);
       G=[['נתניה',32.335,34.848],['הרצליה',32.166,34.797],['תל אביב',32.085,34.765],['בת ים',32.018,34.738],['אשדוד',31.808,34.632]].map(r=>Object.assign({name:r[0]},xz(r[1],r[2])));}
     else{const h0=Math.atan2(p.vel.x,-p.vel.z)||Math.PI/2,names=['קהל בחוף','מעל העיר','מול הבמה','מעל הנמל','הקהל האחרון'];G=[];let x=p.pos.x,z=p.pos.z,h=h0;
       for(let i=0;i<5;i++){h+=i===2?0.6:i===3?-0.6:0;x+=Math.sin(h)*11000;z+=-Math.cos(h)*11000;G.push({name:names[i],x,z});}}
