@@ -8,7 +8,7 @@ function updEnv(c){try{const s=new T.Scene(),g=new T.SphereGeometry(100,32,16),c
   g.setAttribute('color',new T.BufferAttribute(col,3));s.add(new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide})));
   const sp=new T.Mesh(new T.SphereGeometry(6,12,8),new T.MeshBasicMaterial({color:new T.Color(c.sunCol).multiplyScalar(c.sunI*6)}));sp.position.set(c.sun[0]*90,c.sun[1]*90,c.sun[2]*90);s.add(sp);
   const pm=new T.PMREMGenerator(renderer),rt=pm.fromScene(s,0.03);if(ENV.tex)ENV.tex.dispose();ENV.tex=rt.texture;pm.dispose();for(const mt of ENV.mats){mt.envMap=ENV.tex;mt.needsUpdate=true;}}catch(e){}}
-function stdMat(o){const m=new T.MeshStandardMaterial(Object.assign({roughness:0.6,metalness:0.1,envMapIntensity:0.55},o));if(ENV.tex)m.envMap=ENV.tex;ENV.mats.push(m);return m;}
+function stdMat(o){if(o&&o.map&&Object.values(SKIN).includes(o.map)&&hiQ()){const sf=surfOf(o.map);o=Object.assign({normalMap:sf.n,normalScale:new T.Vector2(1.0,1.0),roughnessMap:sf.r,roughness:1},o,{roughness:1});}const m=new T.MeshStandardMaterial(Object.assign({roughness:0.6,metalness:0.1,envMapIntensity:0.55},o));if(ENV.tex)m.envMap=ENV.tex;ENV.mats.push(m);return m;}
 /* painted skins: camouflage, panel lines, rivets, a little grime. u runs nose to tail on fuselages, span-wise on wings */
 function skinTex(scheme,seed){let sd=seed||7;const rr=()=>{sd=(sd*16807)%2147483647;return sd/2147483647;};
   return canvasTex(1024,1024,(x,w)=>{const P={desert:['#c7a878',['#8f6a44','#7e8a5a']],gray:['#98a1a9',['#878f97']],ghost:['#5f666d',['#565d64']],mig:['#8c959b',['#6f7c86','#a5adb2']]}[scheme];
@@ -28,6 +28,16 @@ function skinTex(scheme,seed){let sd=seed||7;const rr=()=>{sd=(sd*16807)%2147483
     for(let i=0;i<260;i++){x.fillStyle=`rgba(210,210,200,${0.05+rr()*0.08})`;x.fillRect((rr()*16|0)/16*w+(rr()-0.5)*6,rr()*w,1+rr()*3,1+rr()*2);}
     for(let i=0;i<10;i++){x.fillStyle=`rgba(${rr()<0.5?255:0},${rr()<0.5?255:0},0,0.025)`;x.fillRect(rr()*w,rr()*w,20+rr()*50,14+rr()*30);}});}
 const SKIN={};function skin(s){return SKIN[s]||(SKIN[s]=skinTex(s,{desert:11,gray:23,ghost:37,mig:41}[s]));}
+/* relief and sheen for a skin, taken from the paint itself: a high-pass of its brightness keeps the panel lines, rivets
+   and access panels (recessed) and drops the camouflage blotches; grime reads rougher, worn chips smoother */
+const SURF=new Map();function surfOf(tex){if(SURF.has(tex))return SURF.get(tex);const w=512,c=document.createElement('canvas');c.width=c.height=w;const x=c.getContext('2d');x.drawImage(tex.image,0,0,w,w);
+  const d=x.getImageData(0,0,w,w).data,L=new Float32Array(w*w),B=new Float32Array(w*w),B2=new Float32Array(w*w),r=3;for(let k=0;k<w*w;k++)L[k]=(d[k*4]*0.3+d[k*4+1]*0.59+d[k*4+2]*0.11)/255;
+  for(let j=0;j<w;j++){let a=0;for(let i=-r;i<=r;i++)a+=L[j*w+((i+w)%w)];for(let i=0;i<w;i++){B[j*w+i]=a/(2*r+1);a+=L[j*w+((i+r+1)%w)]-L[j*w+((i-r+w)%w)];}}
+  for(let i=0;i<w;i++){let a=0;for(let j=-r;j<=r;j++)a+=B[((j+w)%w)*w+i];for(let j=0;j<w;j++){B2[j*w+i]=a/(2*r+1);a+=B[((j+r+1)%w)*w+i]-B[((j-r+w)%w)*w+i];}}
+  const hc=document.createElement('canvas');hc.width=hc.height=w;const hx=hc.getContext('2d'),hi=hx.createImageData(w,w),rc=document.createElement('canvas');rc.width=rc.height=w;const rx=rc.getContext('2d'),ri=rx.createImageData(w,w);
+  for(let k=0;k<w*w;k++){const i=k%w,j=k/w|0,e=Math.abs(B2[j*w+(i+2)%w]-B2[j*w+(i+w-2)%w])+Math.abs(B2[((j+2)%w)*w+i]-B2[((j+w-2)%w)*w+i]),wt=Math.max(0,1-e*14),hp=Math.min(0,L[k]-B2[k]+0.03)*wt,v=Math.max(0,Math.min(255,128+hp*1500));hi.data[k*4]=hi.data[k*4+1]=hi.data[k*4+2]=v;hi.data[k*4+3]=255;
+    const ro=Math.max(0,Math.min(255,(0.62-hp*1.6+(0.5-L[k])*0.25)*255));ri.data[k*4]=ri.data[k*4+1]=ri.data[k*4+2]=ro;ri.data[k*4+3]=255;}
+  hx.putImageData(hi,0,0);rx.putImageData(ri,0,0);const n=normalTex(hc,2.4),rt=new T.CanvasTexture(rc);rt.wrapS=rt.wrapT=T.RepeatWrapping;const o={n,r:rt};SURF.set(tex,o);return o;}
 /* a body lofted through cross-sections: superellipses with separate top and bottom heights */
 function loftGeo(secs,seg=28){const P=[],UV=[],I=[],z0=secs[0].z,L=secs[secs.length-1].z-z0||1;
   for(const s of secs)for(let j=0;j<=seg;j++){const a=j/seg*Math.PI*2,c=Math.cos(a),sn=Math.sin(a),e=2/(s.n||2.2),x=s.w*Math.sign(c)*Math.pow(Math.abs(c),e),y=(sn>=0?s.ht:s.hb)*Math.sign(sn)*Math.pow(Math.abs(sn),e);P.push((s.x||0)+x,(s.y||0)+y,s.z);UV.push((s.z-z0)/L,j/seg);}

@@ -41,6 +41,13 @@ if(renderer&&T.CustomToneMapping!==undefined){const k='vec3 CustomToneMapping( v
 {const c=sun.shadow.camera;c.left=c.bottom=-17;c.right=c.top=17;c.near=1;c.far=420;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-0.0004;sun.shadow.normalBias=0.03;}
 const lam=(c,o)=>new T.MeshLambertMaterial(Object.assign({color:c},o||{}));
 const part=(g,m,x,y,z,par)=>{const me=new T.Mesh(g,m);me.position.set(x||0,y||0,z||0);par.add(me);return me;};
+/* a normal map from a height field on a canvas (red channel): Sobel slopes, wrapping at the edges */
+function normalTex(hc,str){const w=hc.width,h=hc.height,src=hc.getContext('2d').getImageData(0,0,w,h).data,c=document.createElement('canvas');c.width=w;c.height=h;
+  const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data,H=new Float32Array(w*h);for(let k=0;k<w*h;k++)H[k]=src[k*4]/255;const at=(i,j)=>H[((j+h)%h)*w+((i+w)%w)];
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const dx=at(i+1,j-1)+2*at(i+1,j)+at(i+1,j+1)-at(i-1,j-1)-2*at(i-1,j)-at(i-1,j+1),dy=at(i-1,j+1)+2*at(i,j+1)+at(i+1,j+1)-at(i-1,j-1)-2*at(i,j-1)-at(i+1,j-1);
+    const nx=-dx*str,ny=dy*str,l=Math.hypot(nx,ny,1),o=(j*w+i)*4;d[o]=(nx/l*0.5+0.5)*255;d[o+1]=(ny/l*0.5+0.5)*255;d[o+2]=(1/l*0.5+0.5)*255;d[o+3]=255;}
+  x.putImageData(im,0,0);const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;return t;}
+const hiQ=()=>{try{return opts.q==='high';}catch(e){return false;}},TERR={lo:null,hi:null,mesh:null};
 function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new T.CanvasTexture(c);return t;}
 /*@HD@*/
 /* night lights: soft glowing points that keep a minimum size on screen, fade in fog, and can flash in sequence */
@@ -240,7 +247,18 @@ function nordCol(x,z,hh,sl,patch){const sn=R.THEATRE.snow||700,heath=sn>900;let 
   det.wrapS=det.wrapT=T.RepeatWrapping;det.anisotropy=renderer.capabilities.getMaxAnisotropy();
   const tmat=new T.MeshLambertMaterial({vertexColors:true,map:det});
   tmat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`vec2 u2=mat2(0.8,-0.6,0.6,0.8)*vUv;float dd=texture2D(map,vUv*9.0).g*texture2D(map,vUv).g*texture2D(map,u2*0.11+vec2(0.31,0.17)).g;float zc=1.0/gl_FragCoord.w,near=clamp(1.0-zc/2500.0,0.0,1.0);dd*=mix(1.0,texture2D(map,u2*61.0).g*1.12,near*0.85);diffuseColor.rgb*=dd*1.5;`);};
-  const tm=new T.Mesh(g,tmat);tm.frustumCulled=false;tm.receiveShadow=true;scene.add(tm);
+  /* high quality: the same ground lit per pixel, with rock grain, pebbles and cracks in relief */
+  const rockH=document.createElement('canvas');rockH.width=rockH.height=512;{const x=rockH.getContext('2d'),w=512,wrap=f=>{for(const ox of[-w,0,w])for(const oy of[-w,0,w]){x.save();x.translate(ox,oy);f();x.restore();}};
+    x.fillStyle='#808080';x.fillRect(0,0,w,w);
+    for(let i=0;i<420;i++){const cx=rnd()*w,cy=rnd()*w,r=8+rnd()*46,g=rnd()<0.5?40:215;wrap(()=>{x.fillStyle=`rgba(${g},${g},${g},0.07)`;x.beginPath();x.ellipse(cx,cy,r,r*(0.5+rnd()*0.5),rnd()*3,0,7);x.fill();});}
+    for(let i=0;i<900;i++){const cx=rnd()*w,cy=rnd()*w,r=1.2+rnd()*3.5;wrap(()=>{x.fillStyle='rgba(60,60,60,0.5)';x.beginPath();x.arc(cx+0.8,cy+0.8,r,0,7);x.fill();x.fillStyle='rgba(225,225,225,0.55)';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();});}
+    x.lineCap='round';for(let i=0;i<34;i++){let px=rnd()*w,py=rnd()*w,a=rnd()*7;const pts=[[px,py]];for(let k=0;k<26;k++){a+=(rnd()-0.5)*0.9;px+=Math.cos(a)*7;py+=Math.sin(a)*7;pts.push([px,py]);}const lw=0.8+rnd()*1.6;
+      wrap(()=>{x.strokeStyle='rgba(20,20,20,0.75)';x.lineWidth=lw;x.beginPath();pts.forEach((q,k)=>k?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.stroke();});}
+    for(let i=0;i<30000;i++){const g=rnd()<0.5?0:255;x.fillStyle=`rgba(${g},${g},${g},0.05)`;x.fillRect(rnd()*w,rnd()*w,1.5,1.5);}}
+  const rockN=normalTex(rockH,3.5),tmatHi=new T.MeshPhongMaterial({vertexColors:true,map:det,normalMap:rockN,normalScale:new T.Vector2(1.6,1.6),shininess:5,specular:0x0b0b0a});
+  tmatHi.onBeforeCompile=s=>{tmat.onBeforeCompile(s);s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`vec3 mapN=texture2D(normalMap,u2*61.0).xyz*2.0-1.0,mapN2=texture2D(normalMap,vUv*9.0+0.37).xyz*2.0-1.0;
+    mapN=normalize(vec3((mapN.xy*near+mapN2.xy*0.55)*normalScale,1.0));normal=perturbNormal2Arb(-vViewPosition,normal,mapN,faceDirection);`);};
+  const tm=new T.Mesh(g,hiQ()?tmatHi:tmat);tm.frustumCulled=false;tm.receiveShadow=true;scene.add(tm);TERR.lo=tmat;TERR.hi=tmatHi;TERR.mesh=tm;
   {const nm=canvasTex(256,256,(x,w)=>{const H=new Float32Array(w*w);for(let k=0;k<26;k++){const fx=(1+(rnd()*5|0))*2*Math.PI/w,fy=(1+(rnd()*5|0))*2*Math.PI/w,ph=rnd()*7,a=0.6+rnd();for(let j=0;j<w;j++)for(let i=0;i<w;i++)H[j*w+i]+=a*Math.sin(i*fx+j*fy+ph);}
       const im=x.createImageData(w,w);for(let j=0;j<w;j++)for(let i=0;i<w;i++){const dx=H[j*w+(i+1)%w]-H[j*w+(i+w-1)%w],dy=H[((j+1)%w)*w+i]-H[((j+w-1)%w)*w+i],o=(j*w+i)*4;im.data[o]=128+dx*9;im.data[o+1]=128+dy*9;im.data[o+2]=255;im.data[o+3]=255;}x.putImageData(im,0,0);});
     nm.wrapS=nm.wrapT=T.RepeatWrapping;nm.repeat.set(1800,1800);seaNorm=nm;}
@@ -2299,7 +2317,7 @@ function goDeco(){const air=$('startAir').classList.contains('go'),g=air?$('star
   const ld=[...document.querySelectorAll('#loadout dd')].slice(0,2).map(d=>d.textContent.replace(/\s+/g,' ').trim());
   $('heroRd').innerHTML=[pl.name.split(' ')[0],(pl.unit||'').split('·')[0].trim()].filter(Boolean).map(x=>`<div>${x}</div>`).join('');
   $('heroRd2').innerHTML=ld.map(x=>`<div>${x}</div>`).join('');}
-function applyOpts(){fillBrief();setTimeout(planDraw,0);if(W&&state==='menu'&&(W.plane.type!==opts.plane||W.wx!==opts.wx))newGame('runway',true);
+function applyOpts(){if(TERR.mesh){const m=hiQ()?TERR.hi:TERR.lo;if(TERR.mesh.material!==m)TERR.mesh.material=m;}fillBrief();setTimeout(planDraw,0);if(W&&state==='menu'&&(W.plane.type!==opts.plane||W.wx!==opts.wx))newGame('runway',true);
 for(const b of document.querySelectorAll('[data-opt]'))b.setAttribute('aria-pressed',String(opts[b.dataset.opt]===b.dataset.val));
   if(tod!==opts.tod||!applyOpts.done)setTOD(opts.tod);applyOpts.done=true;$('touch').dataset.big=opts.ui==='large'?'1':'';$('touch').dataset.swap=opts.hand==='right'?'1':'';$('handRow').hidden=!touchOn;$('app').dataset.big=opts.ui==='large'&&touchOn?'1':'';$('tiltRow').hidden=!touchOn;$('baseRow').hidden=theatre0!=='israel';$('voiceRow').hidden=!voice.ok;$('uiRow').hidden=!touchOn;showLog();
   {/* take-off weight for the chosen configuration */
