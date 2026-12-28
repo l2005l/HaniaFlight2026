@@ -1040,7 +1040,7 @@ details[open] summary{margin-bottom:10px}
       </div>
       <p class="note">שלט משחק: מוט שמאלי להיגוי, מוט ימני למבט, RT ו־LT למצערת, RB הדק, A פיקל, B נורים, X נעילה, Y חימוש הבא, LB מעצור. בצלב: למעלה כן נסע, למטה מדפים, ימינה מאסטר ארם, שמאלה מבט. לחיצה על המוט השמאלי: וו בלימה, על הימני: מבט למטרה. Start מתחיל טיסה מהתפריט. באפליקציית האנדרואיד השלט עובד דרך האפליקציה עצמה.</p>
     </details>
-    <p class="note">גרסה 4.0 (0302986, נטען ב־<span id="loadMs">…</span> שניות). מודל הטיסה פיזיקלי, המערכות מפושטות, והמפה דחוסה כדי שמשימה תימשך כ־20 דקות. <a href="https://flight.hania360.com/privacy.html" target="_blank" rel="noopener">מדיניות פרטיות</a></p>
+    <p class="note">גרסה 4.0 (c8c1508, נטען ב־<span id="loadMs">…</span> שניות). מודל הטיסה פיזיקלי, המערכות מפושטות, והמפה דחוסה כדי שמשימה תימשך כ־20 דקות. <a href="https://flight.hania360.com/privacy.html" target="_blank" rel="noopener">מדיניות פרטיות</a></p>
     </div>
     <div id="dock">
     <div id="update" role="status" aria-live="polite" hidden>
@@ -2708,6 +2708,13 @@ const hemi=new T.HemisphereLight(0xdfeaf5,0x8a7a5c,0.78);scene.add(hemi);
 const sun=new T.DirectionalLight(0xfff2d8,0.85);sun.position.copy(sunDir);scene.add(sun);scene.add(sun.target);
 /* a sharp shadow map that follows the player's jet: the jet shades itself, and the runway under it */
 if(renderer){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;}
+/* aerial perspective, in three's own fog shader: distance turns things a little bluer and lighter before the haze takes
+   them, the haze itself is warmer near and cooler far, and looking down through it reads bluer than along the horizon */
+if(T&&T.ShaderChunk.fog_fragment.includes('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );')){const C=T.ShaderChunk;
+  C.fog_pars_vertex+='\n#ifdef USE_FOG\nvarying vec3 vFogPos;\n#endif\n';C.fog_vertex+='\n#ifdef USE_FOG\nvFogPos=mvPosition.xyz;\n#endif\n';C.fog_pars_fragment+='\n#ifdef USE_FOG\nvarying vec3 vFogPos;\n#endif\n';
+  C.fog_fragment=C.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',`{vec3 apD=normalize(vFogPos);float apY=dot(apD,normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz));
+    vec3 apC=mix(fogColor*vec3(1.035,1.0,0.94),fogColor*vec3(0.9,0.97,1.1),smoothstep(0.1,0.8,fogFactor));apC=mix(apC,apC*vec3(0.9,0.96,1.07),clamp(-apY*3.0,0.0,1.0)*0.5);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,gl_FragColor.rgb*vec3(0.88,0.95,1.07)+fogColor*0.05,fogFactor*0.55);gl_FragColor.rgb=mix(gl_FragColor.rgb,apC,fogFactor);}`);}
 /* film grade, done inside every material's own shader (no extra pass, so it costs nothing on phones):
    a soft shoulder on the highlights, a touch more contrast and colour, cool shadows and warm light */
 if(renderer&&T.CustomToneMapping!==undefined){const k='vec3 CustomToneMapping( vec3 color ) { return color; }';
