@@ -128,6 +128,7 @@ function setTOD(k){tod=k;const c=TOD[k],pos=sky.geometry.attributes.position,col
   for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=pos.getY(i)/300000,z=pos.getZ(i),hl=Math.hypot(x,z)||1,f=(x*sunDir.x+z*sunDir.z)/(hl*sl)*0.5+0.5;
     h.copy(hz2).lerp(hz,f*f);if(y<=0)o.copy(h);else if(y<0.22)o.copy(h).lerp(mid,y/0.22);else o.copy(mid).lerp(zen,Math.min(1,(y-0.22)/0.55));col.setXYZ(i,o.r,o.g,o.b);}
   col.needsUpdate=true;h.copy(hz2).lerp(hz,0.45);scene.fog.color.copy(h);scene.fog.density=c.fog;scene.background.copy(h);
+  if(seaMat&&seaMat.userData.U){const S=seaMat.userData.U;S.skyH.value.copy(h);S.skyZ.value.set(c.zen);S.sunD.value.copy(sunDir);S.sunC.value.set(c.sunCol).multiplyScalar(c.sunI);}
   if(sky.material.uniforms){const U=sky.material.uniforms;U.sunD.value.copy(sunDir);U.sunC.value.set(c.sunCol);U.hzc.value.copy(h);U.glow.value=c.halo;U.dusk.value=k==='dusk'?1:0;}
   sun.color.set(c.sunCol);sun.intensity=c.sunI;sun.position.copy(sunDir);hemi.color.set(c.sky);hemi.groundColor.set(c.gnd);hemi.intensity=c.hemiI;
   for(const m of cloudMats)m.color.set(c.cloud);for(const[m,k]of cloudDark)m.color.multiplyScalar(k);sunSp.material.color.set(c.glow);sunHalo.material.color.set(c.glow);sunHalo.material.opacity=c.halo;if(seaMat)seaMat.color.set(c.sea);
@@ -278,7 +279,17 @@ function nordCol(x,z,hh,sl,patch){const sn=R.THEATRE.snow||700,heath=sn>900;let 
   {const nm=canvasTex(256,256,(x,w)=>{const H=new Float32Array(w*w);for(let k=0;k<26;k++){const fx=(1+(rnd()*5|0))*2*Math.PI/w,fy=(1+(rnd()*5|0))*2*Math.PI/w,ph=rnd()*7,a=0.6+rnd();for(let j=0;j<w;j++)for(let i=0;i<w;i++)H[j*w+i]+=a*Math.sin(i*fx+j*fy+ph);}
       const im=x.createImageData(w,w);for(let j=0;j<w;j++)for(let i=0;i<w;i++){const dx=H[j*w+(i+1)%w]-H[j*w+(i+w-1)%w],dy=H[((j+1)%w)*w+i]-H[((j+w-1)%w)*w+i],o=(j*w+i)*4;im.data[o]=128+dx*9;im.data[o+1]=128+dy*9;im.data[o+2]=255;im.data[o+3]=255;}x.putImageData(im,0,0);});
     nm.wrapS=nm.wrapT=T.RepeatWrapping;nm.repeat.set(1800,1800);seaNorm=nm;}
-  seaMat=new T.MeshPhongMaterial({color:0x2d6d8c,specular:0x8f9ba4,shininess:90,normalMap:seaNorm,normalScale:new T.Vector2(0.22,0.22)});
+  seaMat=new T.MeshPhongMaterial({color:0x2d6d8c,specular:0x262c30,shininess:220,normalMap:seaNorm,normalScale:new T.Vector2(0.3,0.3)});
+  /* the sea, live: three layers of ripples drifting different ways and a slow swell, the sky reflected with Fresnel
+     (more at a glancing look, the water's own colour straight down), and a sharp sun glint. Off in eco. */
+  {const U={t:{value:0},on:{value:1},skyH:{value:new T.Color(0xc3d2d6)},skyZ:{value:new T.Color(0x2c66ad)},sunD:{value:new T.Vector3(0,1,0)},sunC:{value:new T.Color(1,1,1)}};seaMat.userData.U=U;
+    seaMat.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+      sh.fragmentShader='uniform float t,on;uniform vec3 skyH,skyZ,sunD,sunC;\n'+sh.fragmentShader.replace('#include <normal_fragment_maps>',`vec3 mapN=texture2D(normalMap,vUv+vec2(t*0.011,t*0.004)).xyz*2.0-1.0;
+        if(on>0.5){vec3 m2=texture2D(normalMap,vUv*0.43+vec2(-t*0.006,t*0.009)+0.3).xyz*2.0-1.0,m3=texture2D(normalMap,vUv*0.031+vec2(t*0.0012,-t*0.0007)+0.7).xyz*2.0-1.0;mapN=vec3(mapN.xy+m2.xy*0.8+m3.xy*1.6,1.0);}
+        mapN.xy*=normalScale;normal=perturbNormal2Arb(-vViewPosition,normal,normalize(mapN),faceDirection);`).replace('#include <envmap_fragment>',`if(on>0.5){vec3 V=normalize(vViewPosition),N=normalize(normal),r=reflect(-V,N);vec3 up=normalize((viewMatrix*vec4(0.0,1.0,0.0,0.0)).xyz),sv=normalize((viewMatrix*vec4(sunD,0.0)).xyz);
+        float ry=clamp(dot(r,up),0.0,1.0),fr=0.03+0.97*pow(1.0-clamp(dot(N,V),0.0,1.0),5.0);vec3 sk=mix(skyH,skyZ,pow(ry,0.6));
+        float tr=clamp(dot(N,up),0.0,1.0);outgoingLight*=mix(0.78,1.12,pow(tr,6.0));outgoingLight=mix(outgoingLight,sk,fr*0.85)+sunC*pow(max(dot(r,sv),0.0),900.0)*1.2;}
+      #include <envmap_fragment>`);};}
   /* in Israel the sea stops west of the Jordan rift, which lies below sea level; the two lakes get their own water */
   if(theatre0==='israel'){const xs=R.ISR.seaX,xw=x0-300000,sea=new T.Mesh(new T.PlaneGeometry(xs-xw,900000),seaMat);sea.rotation.x=-Math.PI/2;sea.position.set((xs+xw)/2,0,z0+nz*cell/2);scene.add(sea);
     for(const L of R.LAKES){const m=new T.Mesh(new T.PlaneGeometry(L.x2-L.x1,L.z2-L.z1),seaMat);m.rotation.x=-Math.PI/2;m.position.set((L.x1+L.x2)/2,L.h+0.6,(L.z1+L.z2)/2);scene.add(m);}}
@@ -1774,6 +1785,7 @@ function syncScene(dt){
     for(const g of glowMats){g.uniforms.t.value=clock;g.uniforms.fd.value=scene.fog.density;g.uniforms.pr.value=renderer.getPixelRatio();}
     if(papi.pts){const c=papi.pts.geometry.attributes.col,cp2=camera.position;let k=0;for(const[x,z0,sd]of papi.units){for(let j=0;j<4;j++){const z=z0+sd*(3-j)*9,a=Math.atan2(cp2.y-BY,Math.hypot(cp2.x-x,cp2.z-z))*R2D,wht=a>[2.5,2.83,3.17,3.5][j];c.setXYZ(k++,1,wht?0.95:0.12,wht?0.85:0.08);}}c.needsUpdate=true;}}
   for(const L of placeLabels){const cp3=camera.position,d=Math.hypot(L.position.x-cp3.x,L.position.z-cp3.z),r=L.userData.r;L.visible=d<r;if(L.visible)L.material.opacity=clamp((r-d)/(r*0.35),0,1)*(view===0&&state==='fly'?0.85:1);}
+  if(seaMat&&seaMat.userData.U){const S=seaMat.userData.U;S.t.value=clock;S.on.value=opts.q==='eco'?0:1;}
   sky.position.copy(camera.position);sunSp.position.copy(camera.position).addScaledVector(sunDir,280000);sunHalo.position.copy(sunSp.position);
 }
 /* camera lens and the HUD glass: the 3D combiner frame is sized to enclose the HUD symbology */
